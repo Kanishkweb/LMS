@@ -1,16 +1,23 @@
+import { useEffect } from "react";
 import { AiFillCloseCircle } from "react-icons/ai";
 import { FiMenu } from "react-icons/fi";
 import { useDispatch, useSelector } from "react-redux";
 import { Link, useNavigate } from "react-router-dom";
 
 import Footer from "../components/Footer";
-import { logout } from "../Redux/Slices/authSlice";
+import { getUserData, logout } from "../Redux/Slices/authSlice";
 const HomeLayout = ({ children }) => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
+  // for checking if login token expired or not
+  useEffect(()=>{
+    dispatch(getUserData());
+  },[dispatch])
+
   // for checking if user is logged in
   const isLoggedIn = useSelector((state) => state?.auth?.isLoggedIn);
+  console.log(isLoggedIn);
 
   // for  displaying the options according to the role
   const role = useSelector((state) => state?.auth?.role);
@@ -27,7 +34,7 @@ const HomeLayout = ({ children }) => {
     changeWidth();
   }
 
-  async function handleLogout(e) {
+  async function handleLogout() {
     // e.preventDefault();
 
     const res = await dispatch(logout());

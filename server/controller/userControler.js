@@ -20,6 +20,7 @@ const register = async (req, res, next) => {
     const userExists = await User.findOne({ email });
 
     if (userExists) {
+      console.log(userExists);
       return next(new AppError("Email already exist", 400));
     }
 
@@ -131,8 +132,8 @@ const getProfile = async (req, res) => {
     /**
      * @Todo
      */
-    const test = await User.find({ email: "nirjalasingh609@gmail.com" });
-    console.log(test);
+    // const test = await User.find({ email: "nirjalasingh609@gmail.com" });
+    // console.log(test);
     const userId = req.user.id;
     const user = await User.findById(userId);
 
