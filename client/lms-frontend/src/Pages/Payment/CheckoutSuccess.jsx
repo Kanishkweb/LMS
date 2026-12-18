@@ -3,6 +3,7 @@ import { FiArrowRight, FiCheckCircle } from "react-icons/fi";
 import { useDispatch } from "react-redux";
 import { Link } from "react-router-dom";
 
+import axiosInstance from "../../Helpers/axiosInstance";
 import HomeLayout from "../../Layouts/HomeLayout";
 import { getUserData } from "../../Redux/Slices/authSlice";
 
@@ -10,7 +11,15 @@ const CheckoutSuccess = () => {
   const dispatch = useDispatch();
 
   useEffect(() => {
-    dispatch(getUserData());
+    async function reconcile() {
+      try {
+        await axiosInstance.get("/payments/status");
+      } catch {
+        // ignore
+      }
+      dispatch(getUserData());
+    }
+    reconcile();
   }, [dispatch]);
 
   return (
@@ -30,11 +39,11 @@ const CheckoutSuccess = () => {
 
             <div className="space-y-2">
               <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">
-                Welcome to Coursify Pro!
+                Access Unlocked!
               </h2>
               <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                Your annual Pro Bundle is now active. Enjoy unlimited access to
-                our entire library of courses and upcoming releases.
+                Your payment has been verified and synced. Dive into your
+                courses, AI Tutor, and verified skill checkpoints.
               </p>
             </div>
 

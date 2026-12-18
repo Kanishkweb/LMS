@@ -1,20 +1,46 @@
-import Course from "../models/courseModel.js";
-import AppError from "../utils/errorUtils.js";
+import crypto from "crypto";
 import cloudinary from "cloudinary";
 import fs from "fs/promises";
-import path from "path";
+import jwt from "jsonwebtoken";
+
+import Course from "../models/courseModel.js";
+import User from "../models/userModel.js";
+import { runUploadPipeline } from "../utils/aiService.js";
+import AppError from "../utils/errorUtils.js";
+
+async function resolveOptionalUser(req) {
+  try {
+    const token = req.cookies?.token;
+    if (!token) return null;
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    return await User.findById(decoded.id);
+  } catch {
+    return null;
+  }
+}
+
+function userHasCourseAccess(user, courseId) {
+  if (!user) return false;
+  if (user.role === "ADMIN") return true;
+  if (user.subscription?.status === "active") return true;
+  return (user.purchasedCourses || []).some(
+    (id) => id.toString() === courseId.toString()
+  );
+}
 
 const getCourses = async (req, res, next) => {
   try {
     const rawCourses = await Course.find({}).lean();
     const courses = rawCourses.map((course) => {
-      const lectureCount = Array.isArray(course.lectures)
-        ? course.lectures.length
-        : course.numberOfLectures ?? course.numberofLecture ?? 0;
+      const lectureList = Array.isArray(course.lectures) ? course.lectures : [];
+      const freePreviewCount = lectureList.filter((l) => l.isFreePreview).length;
+      const lectureCount =
+        lectureList.length || course.numberOfLectures || course.numberofLecture || 0;
       const { lectures, ...rest } = course;
       return {
         ...rest,
         numberOfLectures: lectureCount,
+        freePreviewCount,
       };
     });
 
@@ -31,29 +57,129 @@ const getCourses = async (req, res, next) => {
 const getLecturesByCourseId = async (req, res, next) => {
   try {
     const { id } = req.params;
-    console.log("Course ID >", id);
-    const course = await Course.findById(id);
-    console.log("Course detail", course);
+    const course = await Course.findById(id).lean();
     if (!course) {
-      return next(new AppError("Invalid course ID ", 400));
+      return next(new AppError("Invalid course ID", 404));
     }
+
+    const user = req.user
+      ? await User.findById(req.user.id)
+      : await resolveOptionalUser(req);
+    const hasFullAccess = userHasCourseAccess(user, id);
+
+    // Strip direct raw URLs on locked lectures; clients use /stream for signed URLs
+    const lectures = (course.lectures || []).map((lec) => {
+      const unlocked = hasFullAccess || lec.isFreePreview;
+      return {
+        ...lec,
+        locked: !unlocked,
+        lecture: unlocked
+          ? lec.lecture
+          : { public_id: "locked", secure_url: "", hls_url: "" },
+      };
+    });
 
     res.status(200).json({
       success: true,
       message: "Course lectures fetched successfully",
-      lectures: course.lectures,
+      lectures,
+      hasFullAccess,
     });
   } catch (error) {
-    next(new AppError(error, 400));
+    next(new AppError(error?.message || "Failed to load lectures", 400));
+  }
+};
+
+const getSignedLectureStream = async (req, res, next) => {
+  try {
+    const { courseId, lectureId } = req.params;
+    const course = await Course.findById(courseId);
+    if (!course) {
+      return next(new AppError("Course not found", 404));
+    }
+
+    const lecture = course.lectures.id(lectureId);
+    if (!lecture) {
+      return next(new AppError("Lecture not found", 404));
+    }
+
+    const user = await resolveOptionalUser(req);
+    const unlocked =
+      lecture.isFreePreview || userHasCourseAccess(user, courseId);
+
+    if (!unlocked) {
+      return next(
+        new AppError(
+          "Subscribe or purchase this course to stream this lecture",
+          403
+        )
+      );
+    }
+
+    const expiresAt = Date.now() + 5 * 60 * 1000; // 5-minute signed window
+    const secret = process.env.JWT_SECRET || "coursify-stream-secret";
+    const signature = crypto
+      .createHmac("sha256", secret)
+      .update(`${courseId}:${lectureId}:${user?._id || "preview"}:${expiresAt}`)
+      .digest("hex")
+      .slice(0, 24);
+
+    let streamUrl = lecture.lecture?.hls_url || lecture.lecture?.secure_url || "";
+    let streamType = lecture.lecture?.hls_url ? "hls" : "mp4";
+
+    if (
+      lecture.lecture?.public_id &&
+      lecture.lecture.public_id !== "Dummy" &&
+      process.env.CLOUDINARY_CLOUD_NAME &&
+      process.env.CLOUDINARY_API_SECRET
+    ) {
+      try {
+        if (lecture.lecture.hls_url) {
+          streamUrl = cloudinary.v2.url(lecture.lecture.public_id, {
+            resource_type: "video",
+            format: "m3u8",
+            streaming_profile: "hd",
+            sign_url: true,
+            secure: true,
+          });
+          streamType = "hls";
+        } else {
+          streamUrl = cloudinary.v2.url(lecture.lecture.public_id, {
+            resource_type: "video",
+            sign_url: true,
+            secure: true,
+          });
+        }
+      } catch {
+        // fallback to stored secure_url
+      }
+    }
+
+    res.status(200).json({
+      success: true,
+      streamType,
+      streamUrl,
+      fallbackUrl: lecture.lecture?.secure_url || "",
+      subtitlesVtt: lecture.subtitlesVtt || "",
+      signedToken: signature,
+      expiresAt,
+      watermarkIdentity: user
+        ? `${user.email} • #${user._id.toString().slice(-6)}`
+        : "FREE PREVIEW",
+    });
+  } catch (error) {
+    return next(
+      new AppError(error?.message || "Failed to generate signed stream", 500)
+    );
   }
 };
 
 const createCourse = async (req, res, next) => {
   try {
-    const { title, description, createdBy, category } = req.body;
+    const { title, description, createdBy, category, price } = req.body;
 
     if (!title || !description || !category || !createdBy) {
-      return next(new AppError("All fields are required ", 400));
+      return next(new AppError("All fields are required", 400));
     }
 
     const course = await Course.create({
@@ -61,6 +187,7 @@ const createCourse = async (req, res, next) => {
       category,
       description,
       createdBy,
+      price: price !== undefined ? Number(price) : 299,
       thumbnail: {
         public_id: "Dummy",
         secure_url: "Dummy",
@@ -69,12 +196,11 @@ const createCourse = async (req, res, next) => {
 
     if (!course) {
       return next(
-        new AppError("Course could not created , please try again", 500)
+        new AppError("Course could not be created, please try again", 500)
       );
     }
 
     if (req.file) {
-      console.log("req.file:", req.file); // Log the file information for debugging
       const result = await cloudinary.v2.uploader.upload(req.file.path, {
         folder: "lms",
       });
@@ -82,7 +208,6 @@ const createCourse = async (req, res, next) => {
         course.thumbnail.public_id = result.public_id;
         course.thumbnail.secure_url = result.secure_url;
       }
-
       await fs.rm(req.file.path).catch(() => {});
     }
 
@@ -110,14 +235,18 @@ const updateCourse = async (req, res, next) => {
       return next(new AppError("Course with given id does not exist", 404));
     }
 
-    const { title, description, category, createdBy } = req.body;
+    const { title, description, category, createdBy, price } = req.body;
     if (title !== undefined) course.title = title;
     if (description !== undefined) course.description = description;
     if (category !== undefined) course.category = category;
     if (createdBy !== undefined) course.createdBy = createdBy;
+    if (price !== undefined) course.price = Number(price);
 
     if (req.file) {
-      if (course.thumbnail?.public_id && course.thumbnail.public_id !== "Dummy") {
+      if (
+        course.thumbnail?.public_id &&
+        course.thumbnail.public_id !== "Dummy"
+      ) {
         await cloudinary.v2.uploader
           .destroy(course.thumbnail.public_id)
           .catch(() => {});
@@ -171,46 +300,59 @@ const removeCourse = async (req, res, next) => {
   }
 };
 
-// Add lecture to the course
 const addLectureToCourseById = async (req, res, next) => {
   try {
-    const { title, description } = req.body;
+    const {
+      title,
+      description,
+      isFreePreview = false,
+      gateType = "quiz",
+      durationSeconds = 360,
+      runAiPipeline = "true",
+    } = req.body;
     const { id } = req.params;
-
-    let lectureData = {};
 
     if (!title || !description) {
       return next(new AppError("Title and Description are required", 400));
     }
 
     const course = await Course.findById(id);
-
     if (!course) {
       return next(new AppError("Invalid course id or course not found.", 400));
     }
 
-    // Run only if user sends a file
+    const lectureData = {
+      public_id: "Dummy",
+      secure_url: "",
+      hls_url: "",
+    };
+
+    let detectedDuration = Number(durationSeconds) || 360;
+
     if (req.file) {
       try {
         const result = await cloudinary.v2.uploader.upload(req.file.path, {
-          folder: "lms", // Save files in a folder named lms
-          chunk_size: 50000000, // 50 mb size
+          folder: "lms",
+          chunk_size: 50000000,
           resource_type: "video",
+          eager: [{ streaming_profile: "hd", format: "m3u8" }],
+          eager_async: true,
         });
 
-        // If success
         if (result) {
-          // Set the public_id and secure_url in array
           lectureData.public_id = result.public_id;
           lectureData.secure_url = result.secure_url;
+          lectureData.hls_url =
+            result.eager?.[0]?.secure_url ||
+            result.playback_url ||
+            "";
+          if (result.duration) {
+            detectedDuration = Math.round(result.duration);
+          }
         }
-
-        // After successful upload remove the file from local storage
         await fs.rm(req.file.path).catch(() => {});
       } catch (error) {
         await fs.rm(req.file.path).catch(() => {});
-
-        // Send the error message
         return next(
           new AppError(
             error?.message || "File not uploaded, please try again",
@@ -220,20 +362,44 @@ const addLectureToCourseById = async (req, res, next) => {
       }
     }
 
+    let aiAssets = {
+      chapters: [],
+      transcript: [],
+      subtitlesVtt: "",
+      notesMarkdown: "",
+      quiz: [],
+    };
+
+    if (String(runAiPipeline) !== "false") {
+      aiAssets = await runUploadPipeline({
+        courseTitle: course.title,
+        courseCategory: course.category,
+        lectureTitle: title,
+        lectureDescription: description,
+        durationSeconds: detectedDuration,
+      });
+    }
+
     course.lectures.push({
       title,
       description,
+      isFreePreview: String(isFreePreview) === "true" || isFreePreview === true,
+      gateType,
+      durationSeconds: detectedDuration,
       lecture: lectureData,
+      chapters: aiAssets.chapters,
+      transcript: aiAssets.transcript,
+      subtitlesVtt: aiAssets.subtitlesVtt,
+      notesMarkdown: aiAssets.notesMarkdown,
+      quiz: aiAssets.quiz,
     });
 
     course.numberOfLectures = course.lectures.length;
-
-    // Save the course object
     await course.save();
 
     res.status(200).json({
       success: true,
-      message: "Course lecture added successfully",
+      message: "Course lecture added with AI chapters, notes & quiz",
       course,
     });
   } catch (error) {
@@ -241,21 +407,41 @@ const addLectureToCourseById = async (req, res, next) => {
   }
 };
 
-// Remove Lecture from cloudinary
+const toggleLecturePreview = async (req, res, next) => {
+  try {
+    const { courseId, lectureId } = req.params;
+    const course = await Course.findById(courseId);
+    if (!course) return next(new AppError("Course not found", 404));
+
+    const lecture = course.lectures.id(lectureId);
+    if (!lecture) return next(new AppError("Lecture not found", 404));
+
+    lecture.isFreePreview = !lecture.isFreePreview;
+    await course.save();
+
+    res.status(200).json({
+      success: true,
+      message: lecture.isFreePreview
+        ? "Lecture set as Free Preview"
+        : "Lecture locked for enrolled learners",
+      isFreePreview: lecture.isFreePreview,
+      lectures: course.lectures,
+    });
+  } catch (error) {
+    return next(
+      new AppError(error?.message || "Failed to update lecture preview", 500)
+    );
+  }
+};
+
 const removeLectureFromCourse = async (req, res, next) => {
   try {
     const { courseId, lectureId } = req.query;
 
-    if (!courseId) {
-      return next(new AppError("Course ID is required", 400));
-    }
-
-    if (!lectureId) {
-      return next(new AppError("Lecture ID is required", 400));
-    }
+    if (!courseId) return next(new AppError("Course ID is required", 400));
+    if (!lectureId) return next(new AppError("Lecture ID is required", 400));
 
     const course = await Course.findById(courseId);
-
     if (!course) {
       return next(new AppError("Invalid ID or Course does not exist.", 404));
     }
@@ -263,17 +449,14 @@ const removeLectureFromCourse = async (req, res, next) => {
     const lectureIndex = course.lectures.findIndex(
       (lecture) => lecture._id.toString() === lectureId.toString()
     );
-
     if (lectureIndex === -1) {
       return next(new AppError("Lecture does not exist.", 404));
     }
 
     const lecturePublicId = course.lectures[lectureIndex]?.lecture?.public_id;
-    if (lecturePublicId) {
+    if (lecturePublicId && lecturePublicId !== "Dummy") {
       await cloudinary.v2.uploader
-        .destroy(lecturePublicId, {
-          resource_type: "video",
-        })
+        .destroy(lecturePublicId, { resource_type: "video" })
         .catch(() => {});
     }
 
@@ -287,16 +470,20 @@ const removeLectureFromCourse = async (req, res, next) => {
       lectures: course.lectures,
     });
   } catch (error) {
-    return next(new AppError(error?.message || "Failed to remove lecture", 500));
+    return next(
+      new AppError(error?.message || "Failed to remove lecture", 500)
+    );
   }
 };
 
 export {
   getCourses,
   getLecturesByCourseId,
+  getSignedLectureStream,
   createCourse,
   updateCourse,
   removeCourse,
   addLectureToCourseById,
+  toggleLecturePreview,
   removeLectureFromCourse,
 };

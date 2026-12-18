@@ -6,6 +6,7 @@ import { Route, Routes } from "react-router-dom";
 import NotRequireAuth from "./components/Auth/NotRequireAuth";
 import RequireAuth from "./components/Auth/RequireAuth";
 import AboutUs from "./Pages/AboutUs";
+import VerifyCertificate from "./Pages/Certificate/VerifyCertificate";
 import Contact from "./Pages/Contact";
 import CourseDescription from "./Pages/Course/CourseDescription";
 import CourseList from "./Pages/Course/CourseList";
@@ -38,6 +39,8 @@ function App() {
         <Route path="/about" element={<AboutUs />} />
         <Route path="/courses" element={<CourseList />} />
         <Route path="/course/description" element={<CourseDescription />} />
+        <Route path="/course/displaylectures" element={<DisplayLecture />} />
+        <Route path="/verify/:certificateId" element={<VerifyCertificate />} />
         <Route path="/contact" element={<Contact />} />
         <Route path="/denied" element={<Denied />} />
 
@@ -60,7 +63,6 @@ function App() {
           <Route path="/checkout" element={<Checkout />} />
           <Route path="/checkout/success" element={<CheckoutSuccess />} />
           <Route path="/checkout/fail" element={<CheckoutFail />} />
-          <Route path="/course/displaylectures" element={<DisplayLecture />} />
         </Route>
 
         {/* Admin-only Routes */}

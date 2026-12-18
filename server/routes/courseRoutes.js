@@ -1,24 +1,23 @@
 import { Router } from "express";
+
 import {
+  addLectureToCourseById,
+  createCourse,
   getCourses,
   getLecturesByCourseId,
-  createCourse,
-  updateCourse,
+  getSignedLectureStream,
   removeCourse,
-  addLectureToCourseById,
   removeLectureFromCourse,
+  toggleLecturePreview,
+  updateCourse,
 } from "../controller/courseControler.js";
 import { authorizedRoles, isLoggedIn } from "../middlewares/authMiddleware.js";
 import upload from "../middlewares/multerMiddleware.js";
 
 const router = Router();
 
-
-// Route for getting the list of courses
 router.get("/", getCourses);
 
-
-// Route for creating a new course (with file upload)
 router.post(
   "/",
   isLoggedIn,
@@ -27,23 +26,32 @@ router.post(
   createCourse
 );
 
-// Route for updating  the course
 router.put("/", isLoggedIn, authorizedRoles("ADMIN"), updateCourse);
 
-// Route for the removal of the course
+router.put(
+  "/:id",
+  isLoggedIn,
+  authorizedRoles("ADMIN"),
+  upload.single("thumbnail"),
+  updateCourse
+);
 
-
-// Route for updating an existing course
-router.put("/:id", isLoggedIn, authorizedRoles("ADMIN"),upload.single("thumbnail"), updateCourse);
-
-// Route for deleting an existing course
 router.delete("/:id", isLoggedIn, authorizedRoles("ADMIN"), removeCourse);
 
-// Done
-// Route for getting lectures by course ID (with authentication)
-router.get("/:id", isLoggedIn, getLecturesByCourseId);
+// Signed HLS/MP4 stream endpoint (supports free-preview guests and enrolled learners)
+router.get("/:courseId/lectures/:lectureId/stream", getSignedLectureStream);
 
-// Add lecture to the course
+// Toggle free-preview status on a lecture
+router.patch(
+  "/:courseId/lectures/:lectureId/preview",
+  isLoggedIn,
+  authorizedRoles("ADMIN"),
+  toggleLecturePreview
+);
+
+// Publicly inspect course curriculum metadata; controller enforces URL lock on non-preview lectures
+router.get("/:id", getLecturesByCourseId);
+
 router.post(
   "/:id",
   isLoggedIn,
@@ -52,20 +60,11 @@ router.post(
   addLectureToCourseById
 );
 
-// Delete lecture from the course
-// Route for deleting the lecture from the given id on the params
 router.delete(
   "/",
   isLoggedIn,
   authorizedRoles("ADMIN"),
   removeLectureFromCourse
 );
-
-// Route for creating a new post
-router.post("/post", function (req, res, next) {
-  res.send({
-    success: true,
-  });
-});
 
 export default router;

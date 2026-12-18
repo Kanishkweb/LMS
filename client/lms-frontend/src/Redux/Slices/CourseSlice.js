@@ -32,6 +32,7 @@ export const createNewCourse = createAsyncThunk(
       formData.append("description", data?.description);
       formData.append("category", data?.category);
       formData.append("createdBy", data?.createdBy);
+      formData.append("price", data?.price ?? 299);
       if (data?.thumbnail) {
         formData.append("thumbnail", data.thumbnail);
       }

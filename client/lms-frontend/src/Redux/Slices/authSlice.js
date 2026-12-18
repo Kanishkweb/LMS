@@ -57,6 +57,31 @@ export const createAccount = createAsyncThunk(
   }
 );
 
+export const googleAuthLogin = createAsyncThunk(
+  "auth/google",
+  async ({ credential, referralCode }, { rejectWithValue }) => {
+    try {
+      const promise = axiosInstance.post("user/google-auth", {
+        credential,
+        referralCode,
+      });
+      toast.promise(promise, {
+        loading: "Signing in with Google...",
+        success: (res) =>
+          res?.data?.message || "Signed in with Google successfully",
+        error: (err) =>
+          err?.response?.data?.message || "Google sign-in failed",
+      });
+      const res = await promise;
+      return res.data;
+    } catch (error) {
+      return rejectWithValue(
+        error?.response?.data?.message || "Google sign-in failed"
+      );
+    }
+  }
+);
+
 export const login = createAsyncThunk(
   "auth/login",
   async (data, { rejectWithValue }) => {
@@ -228,6 +253,16 @@ const authSlice = createSlice({
         persistUser(state, action?.payload?.user);
       })
       .addCase(createAccount.rejected, (state) => {
+        state.loading = false;
+      })
+      .addCase(googleAuthLogin.pending, (state) => {
+        state.loading = true;
+      })
+      .addCase(googleAuthLogin.fulfilled, (state, action) => {
+        state.loading = false;
+        persistUser(state, action?.payload?.user);
+      })
+      .addCase(googleAuthLogin.rejected, (state) => {
         state.loading = false;
       })
       .addCase(login.pending, (state) => {

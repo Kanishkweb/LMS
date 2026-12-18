@@ -23,6 +23,7 @@ const UpdateCourse = () => {
     title: state?.title || "",
     category: state?.category || "",
     createdBy: state?.createdBy || "",
+    price: state?.price ?? 299,
     description: state?.description || "",
     thumbnailFile: null,
   });
@@ -71,6 +72,7 @@ const UpdateCourse = () => {
     formData.append("title", userInput.title.trim());
     formData.append("category", userInput.category.trim());
     formData.append("createdBy", userInput.createdBy.trim());
+    formData.append("price", String(userInput.price ?? 299));
     formData.append("description", userInput.description.trim());
     if (userInput.thumbnailFile) {
       formData.append("thumbnail", userInput.thumbnailFile);
@@ -200,6 +202,25 @@ const UpdateCourse = () => {
                   id="category"
                   className="input-field"
                   value={userInput.category}
+                  onChange={handleUserInput}
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  className="block text-sm font-medium text-slate-700 dark:text-slate-300"
+                  htmlFor="price"
+                >
+                  Single-Course Price (₹)
+                </label>
+                <input
+                  required
+                  type="number"
+                  min={0}
+                  name="price"
+                  id="price"
+                  className="input-field"
+                  value={userInput.price}
                   onChange={handleUserInput}
                 />
               </div>

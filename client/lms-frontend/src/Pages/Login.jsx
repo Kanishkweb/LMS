@@ -5,6 +5,7 @@ import { HiOutlineAcademicCap } from "react-icons/hi2";
 import { useDispatch, useSelector } from "react-redux";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
+import GoogleAuthButton from "../components/Auth/GoogleAuthButton";
 import HomeLayout from "../Layouts/HomeLayout";
 import { login } from "../Redux/Slices/authSlice";
 
@@ -140,6 +141,16 @@ const Login = () => {
               <FiLogIn className="h-4 w-4" />
               {loading ? "Signing in..." : "Sign In"}
             </button>
+
+            <div className="relative flex items-center py-1">
+              <div className="flex-grow border-t border-slate-200 dark:border-slate-800" />
+              <span className="mx-3 shrink text-xs font-medium uppercase tracking-wider text-slate-400">
+                or
+              </span>
+              <div className="flex-grow border-t border-slate-200 dark:border-slate-800" />
+            </div>
+
+            <GoogleAuthButton redirectTo={redirectTo} />
 
             <p className="text-center text-sm text-slate-600 dark:text-slate-400">
               Don&apos;t have an account?{" "}

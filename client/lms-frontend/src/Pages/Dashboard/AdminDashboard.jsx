@@ -10,13 +10,17 @@ import {
 } from "chart.js";
 import { useEffect, useMemo, useState } from "react";
 import { Bar, Pie } from "react-chartjs-2";
+import { toast } from "react-hot-toast";
 import {
+  FiActivity,
   FiBook,
   FiEdit2,
+  FiMail,
   FiPlayCircle,
   FiPlus,
   FiSearch,
   FiShield,
+  FiTag,
   FiTrash2,
   FiTrendingUp,
   FiUsers,
@@ -27,6 +31,7 @@ import { useNavigate } from "react-router-dom";
 
 import ConfirmModal from "../../components/ConfirmModal";
 import { useTheme } from "../../context/useTheme";
+import axiosInstance from "../../Helpers/axiosInstance";
 import HomeLayout from "../../Layouts/HomeLayout";
 import { deleteCourse, getAllCourses } from "../../Redux/Slices/CourseSlice";
 import { getPaymentRecord } from "../../Redux/Slices/RazorpaySlice";
@@ -59,11 +64,42 @@ const AdminDashboard = () => {
   const [courseToDelete, setCourseToDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
 
+  // Drop-off analytics state
+  const [selectedAnalyticsCourseId, setSelectedAnalyticsCourseId] = useState("");
+  const [analyticsData, setAnalyticsData] = useState([]);
+
+  // Coupon manager state
+  const [coupons, setCoupons] = useState([]);
+  const [newCoupon, setNewCoupon] = useState({
+    code: "",
+    discountPercent: 20,
+    maxDiscount: 150,
+  });
+  const [nudging, setNudging] = useState(false);
+
   useEffect(() => {
     dispatch(getAllCourses());
     dispatch(getStatsData());
     dispatch(getPaymentRecord());
+    axiosInstance
+      .get("/payments/coupons")
+      .then((res) => setCoupons(res.data?.coupons || []))
+      .catch(() => {});
   }, [dispatch]);
+
+  useEffect(() => {
+    if (!selectedAnalyticsCourseId && myCourses.length > 0) {
+      setSelectedAnalyticsCourseId(myCourses[0]._id);
+    }
+  }, [myCourses, selectedAnalyticsCourseId]);
+
+  useEffect(() => {
+    if (!selectedAnalyticsCourseId) return;
+    axiosInstance
+      .get(`/learning/analytics/${selectedAnalyticsCourseId}`)
+      .then((res) => setAnalyticsData(res.data?.lectureBreakdown || []))
+      .catch(() => setAnalyticsData([]));
+  }, [selectedAnalyticsCourseId]);
 
   const filteredCourses = useMemo(() => {
     const q = courseSearch.trim().toLowerCase();
@@ -136,15 +172,10 @@ const AdminDashboard = () => {
     responsive: true,
     maintainAspectRatio: false,
     plugins: {
-      legend: {
-        labels: { color: chartTextColor },
-      },
+      legend: { labels: { color: chartTextColor } },
     },
     scales: {
-      x: {
-        ticks: { color: chartTextColor },
-        grid: { display: false },
-      },
+      x: { ticks: { color: chartTextColor }, grid: { display: false } },
       y: {
         ticks: { color: chartTextColor, precision: 0 },
         grid: { color: gridColor },
@@ -163,6 +194,46 @@ const AdminDashboard = () => {
     setCourseToDelete(null);
   }
 
+  async function handleCreateCoupon(e) {
+    e.preventDefault();
+    if (!newCoupon.code.trim()) {
+      toast.error("Enter a coupon code");
+      return;
+    }
+    try {
+      const res = await axiosInstance.post("/payments/coupons", newCoupon);
+      if (res.data?.coupon) {
+        setCoupons((prev) => [res.data.coupon, ...prev]);
+        setNewCoupon({ code: "", discountPercent: 20, maxDiscount: 150 });
+        toast.success(res.data.message);
+      }
+    } catch (err) {
+      toast.error(err?.response?.data?.message || "Failed to create coupon");
+    }
+  }
+
+  async function handleDeleteCoupon(id) {
+    try {
+      await axiosInstance.delete(`/payments/coupons/${id}`);
+      setCoupons((prev) => prev.filter((c) => c._id !== id));
+      toast.success("Coupon deleted");
+    } catch {
+      toast.error("Failed to delete coupon");
+    }
+  }
+
+  async function handleNudgeInactive() {
+    setNudging(true);
+    try {
+      const res = await axiosInstance.post("/learning/nudge/inactive");
+      toast.success(res.data?.message || "Nudge check completed");
+    } catch {
+      toast.error("Failed to trigger inactive learner nudges");
+    } finally {
+      setNudging(false);
+    }
+  }
+
   const subscriptionCount = allPayments?.count ?? 0;
   const totalRevenue = subscriptionCount * 499;
 
@@ -170,10 +241,10 @@ const AdminDashboard = () => {
     <HomeLayout>
       <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:px-8 space-y-8">
         {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1">
             <span className="text-xs font-semibold uppercase tracking-wider text-amber-500">
-              Admin Workspace
+              Creator &amp; Admin Workspace
             </span>
             <h1 className="font-display text-3xl font-extrabold text-slate-900 dark:text-white">
               Platform Overview
@@ -181,6 +252,15 @@ const AdminDashboard = () => {
           </div>
 
           <div className="flex flex-wrap gap-3">
+            <button
+              type="button"
+              onClick={handleNudgeInactive}
+              disabled={nudging}
+              className="btn-secondary-brand"
+            >
+              <FiMail className="h-4 w-4 text-amber-500" />
+              {nudging ? "Sending Nudges..." : "Nudge Inactive Learners"}
+            </button>
             <button
               type="button"
               onClick={() => navigate("/admin/role")}
@@ -285,6 +365,140 @@ const AdminDashboard = () => {
           </div>
         </div>
 
+        {/* Creator Drop-Off & Rewind Analytics + Coupons */}
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <div className="lg:col-span-7 surface-card p-6 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <FiActivity className="h-5 w-5 text-amber-500" />
+                <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+                  Lecture Drop-Off &amp; Rewind Analytics
+                </h2>
+              </div>
+              <select
+                value={selectedAnalyticsCourseId}
+                onChange={(e) => setSelectedAnalyticsCourseId(e.target.value)}
+                className="input-field sm:w-56 py-1.5 text-xs"
+              >
+                {myCourses.map((c) => (
+                  <option key={c._id} value={c._id}>
+                    {c.title}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {analyticsData.length === 0 ? (
+              <p className="text-xs text-slate-500 py-6">
+                No telemetry events recorded yet for this course. Events populate
+                automatically as students watch, rewind, or drop off.
+              </p>
+            ) : (
+              <div className="space-y-3 max-h-72 overflow-y-auto">
+                {analyticsData.map((lec) => (
+                  <div
+                    key={lec.lectureId}
+                    className="rounded-xl border border-slate-200 dark:border-slate-800 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                  >
+                    <div>
+                      <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                        {lec.title}
+                      </p>
+                      <p className="text-xs text-slate-500">
+                        {lec.totalEvents} tracked events
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap gap-2 text-xs">
+                      <span className="rounded-lg bg-amber-500/15 px-2.5 py-1 font-mono text-amber-600 dark:text-amber-400">
+                        Peak Rewind:{" "}
+                        {lec.peakRewindSeconds !== null
+                          ? `${lec.peakRewindSeconds}s`
+                          : "—"}
+                      </span>
+                      <span className="rounded-lg bg-rose-500/15 px-2.5 py-1 font-mono text-rose-600 dark:text-rose-400">
+                        Peak Quit:{" "}
+                        {lec.peakDropoffSeconds !== null
+                          ? `${lec.peakDropoffSeconds}s`
+                          : "—"}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Coupon Manager */}
+          <div className="lg:col-span-5 surface-card p-6 space-y-4">
+            <div className="flex items-center gap-2">
+              <FiTag className="h-5 w-5 text-amber-500" />
+              <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+                Promo Coupons
+              </h2>
+            </div>
+
+            <form onSubmit={handleCreateCoupon} className="grid grid-cols-3 gap-2">
+              <input
+                type="text"
+                placeholder="CODE20"
+                value={newCoupon.code}
+                onChange={(e) =>
+                  setNewCoupon((p) => ({ ...p, code: e.target.value }))
+                }
+                className="input-field py-2 text-xs uppercase col-span-1"
+              />
+              <input
+                type="number"
+                min={1}
+                max={90}
+                placeholder="% off"
+                value={newCoupon.discountPercent}
+                onChange={(e) =>
+                  setNewCoupon((p) => ({
+                    ...p,
+                    discountPercent: Number(e.target.value),
+                  }))
+                }
+                className="input-field py-2 text-xs"
+              />
+              <button type="submit" className="btn-brand py-2 px-3 text-xs">
+                Add
+              </button>
+            </form>
+
+            <div className="space-y-2 max-h-56 overflow-y-auto">
+              {coupons.length === 0 ? (
+                <p className="text-xs text-slate-500">
+                  No active promo coupons yet.
+                </p>
+              ) : (
+                coupons.map((c) => (
+                  <div
+                    key={c._id}
+                    className="flex items-center justify-between rounded-xl border border-slate-200 dark:border-slate-800 px-3 py-2 text-xs"
+                  >
+                    <div>
+                      <span className="font-mono font-bold text-amber-500">
+                        {c.code}
+                      </span>{" "}
+                      <span className="text-slate-600 dark:text-slate-300">
+                        • {c.discountPercent}% off (used {c.usedCount}x)
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteCoupon(c._id)}
+                      className="text-slate-400 hover:text-rose-500 p-1"
+                    >
+                      <FiTrash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+
         {/* Courses Table */}
         <div className="surface-card overflow-hidden">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200/80 dark:border-slate-800 p-6">
@@ -293,7 +507,8 @@ const AdminDashboard = () => {
                 Courses Management
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Manage lectures, edit details, or remove courses
+                Manage lectures, free previews, AI assets, or edit course
+                pricing
               </p>
             </div>
             <div className="relative w-full sm:w-72">
@@ -315,7 +530,7 @@ const AdminDashboard = () => {
                   <th className="px-6 py-3.5">#</th>
                   <th className="px-6 py-3.5">Course</th>
                   <th className="px-6 py-3.5">Category</th>
-                  <th className="px-6 py-3.5">Instructor</th>
+                  <th className="px-6 py-3.5">Price</th>
                   <th className="px-6 py-3.5 text-center">Lectures</th>
                   <th className="px-6 py-3.5 text-right">Actions</th>
                 </tr>
@@ -347,8 +562,8 @@ const AdminDashboard = () => {
                           <p className="font-semibold text-slate-900 dark:text-white truncate">
                             {course?.title}
                           </p>
-                          <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-1">
-                            {course?.description}
+                          <p className="text-xs text-slate-500 dark:text-slate-400 capitalize">
+                            by {course?.createdBy}
                           </p>
                         </td>
                         <td className="px-6 py-4">
@@ -356,8 +571,8 @@ const AdminDashboard = () => {
                             {course?.category}
                           </span>
                         </td>
-                        <td className="px-6 py-4 text-slate-700 dark:text-slate-300 capitalize">
-                          {course?.createdBy}
+                        <td className="px-6 py-4 font-mono text-xs font-semibold text-slate-700 dark:text-slate-300">
+                          ₹{course?.price ?? 299}
                         </td>
                         <td className="px-6 py-4 text-center font-mono font-semibold text-slate-800 dark:text-slate-200">
                           {lectureCount}
@@ -366,7 +581,7 @@ const AdminDashboard = () => {
                           <div className="flex items-center justify-end gap-2">
                             <button
                               type="button"
-                              title="Manage lectures"
+                              title="Manage lectures & AI"
                               onClick={() =>
                                 navigate("/course/displaylectures", {
                                   state: { ...course },
@@ -411,7 +626,7 @@ const AdminDashboard = () => {
       <ConfirmModal
         isOpen={Boolean(courseToDelete)}
         title="Delete Course"
-        message={`Are you sure you want to permanently delete "${courseToDelete?.title}"? This action cannot be undone.`}
+        message={`Are you sure you want to permanently delete "${courseToDelete?.title}"?`}
         confirmLabel="Delete Course"
         loading={deleting}
         onConfirm={confirmCourseDelete}

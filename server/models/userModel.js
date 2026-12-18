@@ -1,40 +1,51 @@
-import { Schema, model } from "mongoose";
 import bcrypt from "bcryptjs";
-import jwt from "jsonwebtoken";
 import crypto from "crypto";
+import jwt from "jsonwebtoken";
+import { model, Schema } from "mongoose";
+
 const userSchema = new Schema(
   {
     fullName: {
-      type: "String",
+      type: String,
       required: [true, "Name is required"],
-      minLength: [5, "Name mst be atlest 5 character"],
-      maxLength: [50, "Name should be less than not 50 characters"],
-      lowercase: true,
+      minLength: [3, "Name must be at least 3 characters"],
+      maxLength: [50, "Name should be less than 50 characters"],
       trim: true,
     },
     email: {
-      type: "String",
+      type: String,
       required: [true, "Email is required"],
       trim: true,
       lowercase: true,
       unique: true,
     },
     password: {
-      type: "String",
-      required: [true, "Password is required"],
-      minLength: [8, "Password must be atleast 8 character"],
+      type: String,
+      required: function () {
+        return this.authProvider !== "google";
+      },
+      minLength: [8, "Password must be at least 8 characters"],
       select: false,
+    },
+    authProvider: {
+      type: String,
+      enum: ["local", "google"],
+      default: "local",
+    },
+    googleId: {
+      type: String,
+      default: "",
     },
     avatar: {
       public_id: {
-        type: "String",
+        type: String,
       },
       secure_url: {
-        type: "String",
+        type: String,
       },
     },
     role: {
-      type: "String",
+      type: String,
       enum: ["USER", "ADMIN"],
       default: "USER",
     },
@@ -44,6 +55,43 @@ const userSchema = new Schema(
       id: String,
       status: String,
     },
+    purchasedCourses: [
+      {
+        type: Schema.Types.ObjectId,
+        ref: "Course",
+      },
+    ],
+    referralCode: {
+      type: String,
+      unique: true,
+      sparse: true,
+    },
+    referredBy: {
+      type: String,
+      default: "",
+    },
+    referralCredits: {
+      type: Number,
+      default: 0,
+    },
+    streak: {
+      current: { type: Number, default: 0 },
+      longest: { type: Number, default: 0 },
+      lastActiveDate: { type: String, default: "" },
+      weeklyDays: { type: [String], default: [] },
+      activityHistory: {
+        type: [
+          {
+            date: { type: String, required: true },
+            count: { type: Number, default: 1 },
+          },
+        ],
+        default: [],
+      },
+    },
+    lastInactivityNudgeAt: {
+      type: Date,
+    },
   },
   {
     timestamps: true,
@@ -51,39 +99,36 @@ const userSchema = new Schema(
 );
 
 userSchema.pre("save", async function (next) {
-  if (!this.isModified("password")) {
+  if (!this.referralCode) {
+    this.referralCode = `CRS${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
+  }
+  if (!this.isModified("password") || !this.password) {
     return next();
   }
 
   this.password = await bcrypt.hash(this.password, 10);
 });
 
-// Generate JWT Token
 userSchema.methods.generateJWTToken = async function () {
-  try {
-    return await jwt.sign(
-      {
-        id: this._id,
-        email: this.email,
-        subscription: this.subscription,
-        role: this.role,
-      },
-      process.env.JWT_SECRET,
-      {
-        expiresIn: process.env.JWT_EXPIRY,
-      }
-    );
-  } catch (error) {
-    console.log(error);
-  }
+  return jwt.sign(
+    {
+      id: this._id,
+      email: this.email,
+      subscription: this.subscription,
+      role: this.role,
+    },
+    process.env.JWT_SECRET,
+    {
+      expiresIn: process.env.JWT_EXPIRY || "7d",
+    }
+  );
 };
 
-// Compare password
 userSchema.methods.comparePassword = async function (plainTextPassword) {
+  if (!this.password) return false;
   return await bcrypt.compare(plainTextPassword, this.password);
 };
 
-// Generating password resetToken
 userSchema.methods.getResetPasswordToken = async function () {
   const resetToken = crypto.randomBytes(20).toString("hex");
 
@@ -91,7 +136,7 @@ userSchema.methods.getResetPasswordToken = async function () {
     .createHash("sha256")
     .update(resetToken)
     .digest("hex");
-  this.forgotPasswordExpiry = Date.now() + 15 * 60 * 1000; // 15 minutes from now
+  this.forgotPasswordExpiry = Date.now() + 15 * 60 * 1000;
 
   return resetToken;
 };

@@ -12,6 +12,7 @@ import {
 import { useDispatch, useSelector } from "react-redux";
 import { Link, useNavigate } from "react-router-dom";
 
+import GoogleAuthButton from "../components/Auth/GoogleAuthButton";
 import HomeLayout from "../Layouts/HomeLayout";
 import { createAccount } from "../Redux/Slices/authSlice";
 
@@ -26,6 +27,7 @@ const SignUp = () => {
     fullName: "",
     email: "",
     password: "",
+    referralCode: "",
     avatar: null,
   });
 
@@ -82,6 +84,9 @@ const SignUp = () => {
     formData.append("fullName", signUpData.fullName.trim());
     formData.append("email", signUpData.email.trim());
     formData.append("password", signUpData.password);
+    if (signUpData.referralCode.trim()) {
+      formData.append("referralCode", signUpData.referralCode.trim());
+    }
     if (signUpData.avatar) {
       formData.append("avatar", signUpData.avatar);
     }
@@ -255,6 +260,24 @@ const SignUp = () => {
               )}
             </div>
 
+            <div className="space-y-1.5">
+              <label
+                htmlFor="referralCode"
+                className="block text-sm font-medium text-slate-700 dark:text-slate-300"
+              >
+                Referral Code (optional — get ₹100 credit)
+              </label>
+              <input
+                type="text"
+                name="referralCode"
+                id="referralCode"
+                placeholder="e.g. CRS4A9F1B"
+                className="input-field uppercase"
+                value={signUpData.referralCode}
+                onChange={handleUserInput}
+              />
+            </div>
+
             <button
               type="submit"
               disabled={loading}
@@ -263,6 +286,16 @@ const SignUp = () => {
               <FiUserPlus className="h-4 w-4" />
               {loading ? "Creating account..." : "Create Account"}
             </button>
+
+            <div className="relative flex items-center py-1">
+              <div className="flex-grow border-t border-slate-200 dark:border-slate-800" />
+              <span className="mx-3 shrink text-xs font-medium uppercase tracking-wider text-slate-400">
+                or
+              </span>
+              <div className="flex-grow border-t border-slate-200 dark:border-slate-800" />
+            </div>
+
+            <GoogleAuthButton referralCode={signUpData.referralCode} />
 
             <p className="text-center text-sm text-slate-600 dark:text-slate-400">
               Already have an account?{" "}

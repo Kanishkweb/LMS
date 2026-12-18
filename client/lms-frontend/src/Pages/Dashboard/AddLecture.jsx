@@ -1,24 +1,32 @@
 import { useEffect, useState } from "react";
 import { toast } from "react-hot-toast";
-import { FiArrowLeft, FiFilm, FiUploadCloud, FiX } from "react-icons/fi";
-import { useDispatch } from "react-redux";
+import {
+  FiArrowLeft,
+  FiCpu,
+  FiFilm,
+  FiUploadCloud,
+  FiX,
+} from "react-icons/fi";
 import { useLocation, useNavigate } from "react-router-dom";
 
+import axiosInstance from "../../Helpers/axiosInstance";
 import HomeLayout from "../../Layouts/HomeLayout";
-import { addCourseLecture } from "../../Redux/Slices/LectureSlice";
 
 function AddLecture() {
-  const courseDetails = useLocation().state;
-  const dispatch = useDispatch();
   const navigate = useNavigate();
-
   const [submitting, setSubmitting] = useState(false);
+
+  const courseDetails = useLocation().state;
+
   const [userInput, setUserInput] = useState({
-    id: courseDetails?._id,
+    id: courseDetails?._id || "",
     lecture: undefined,
     title: "",
     description: "",
     videoSrc: "",
+    isFreePreview: false,
+    gateType: "quiz",
+    runAiPipeline: true,
   });
 
   useEffect(() => {
@@ -28,8 +36,11 @@ function AddLecture() {
   }, [courseDetails, navigate]);
 
   function handleInputChange(e) {
-    const { name, value } = e.target;
-    setUserInput((prev) => ({ ...prev, [name]: value }));
+    const { name, value, type, checked } = e.target;
+    setUserInput((prev) => ({
+      ...prev,
+      [name]: type === "checkbox" ? checked : value,
+    }));
   }
 
   function handleVideo(e) {
@@ -62,12 +73,32 @@ function AddLecture() {
       return;
     }
 
-    setSubmitting(true);
-    const response = await dispatch(addCourseLecture(userInput));
-    setSubmitting(false);
+    const formData = new FormData();
+    formData.append("lecture", userInput.lecture);
+    formData.append("title", userInput.title.trim());
+    formData.append("description", userInput.description.trim());
+    formData.append("isFreePreview", String(userInput.isFreePreview));
+    formData.append("gateType", userInput.gateType);
+    formData.append("runAiPipeline", String(userInput.runAiPipeline));
 
-    if (response?.payload?.success) {
-      navigate(-1);
+    setSubmitting(true);
+    try {
+      const promise = axiosInstance.post(`/courses/${userInput.id}`, formData);
+      toast.promise(promise, {
+        loading: "Uploading HLS video & running AI pipeline...",
+        success: (res) =>
+          res?.data?.message || "Lecture uploaded with AI chapters & quiz!",
+        error: (err) =>
+          err?.response?.data?.message || "Failed to add lecture",
+      });
+      const res = await promise;
+      if (res?.data?.success) {
+        navigate(-1);
+      }
+    } catch {
+      // handled by toast.promise
+    } finally {
+      setSubmitting(false);
     }
   }
 
@@ -137,9 +168,59 @@ function AddLecture() {
             />
           </div>
 
+          {/* Progression Gate + Free Preview */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <label
+                htmlFor="gateType"
+                className="block text-sm font-medium text-slate-700 dark:text-slate-300"
+              >
+                Progression Checkpoint
+              </label>
+              <select
+                id="gateType"
+                name="gateType"
+                value={userInput.gateType}
+                onChange={handleInputChange}
+                className="input-field"
+              >
+                <option value="quiz">Pass Adaptive Quiz (70%+)</option>
+                <option value="project">Submit Mini-Project URL</option>
+                <option value="quiz_and_project">Quiz + Mini-Project</option>
+                <option value="none">No Gate (Open Progression)</option>
+              </select>
+            </div>
+
+            <div className="flex flex-col justify-end space-y-2 pb-1">
+              <label className="flex items-center gap-2.5 text-sm text-slate-700 dark:text-slate-300 cursor-pointer">
+                <input
+                  type="checkbox"
+                  name="isFreePreview"
+                  checked={userInput.isFreePreview}
+                  onChange={handleInputChange}
+                  className="accent-amber-500 h-4 w-4"
+                />
+                <span>Make Free Preview Lesson</span>
+              </label>
+              <label className="flex items-center gap-2.5 text-sm text-slate-700 dark:text-slate-300 cursor-pointer">
+                <input
+                  type="checkbox"
+                  name="runAiPipeline"
+                  checked={userInput.runAiPipeline}
+                  onChange={handleInputChange}
+                  className="accent-amber-500 h-4 w-4"
+                />
+                <span className="inline-flex items-center gap-1">
+                  <FiCpu className="h-3.5 w-3.5 text-amber-500" />
+                  Run Upload-Once AI Pipeline
+                </span>
+              </label>
+            </div>
+          </div>
+
           <div className="space-y-1.5">
             <span className="block text-sm font-medium text-slate-700 dark:text-slate-300">
-              Lecture Video (.mp4, max 50MB)
+              Lecture Video (.mp4, auto-transcoded to HLS)
             </span>
             {userInput.videoSrc ? (
               <div className="relative rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-black">
@@ -175,7 +256,9 @@ function AddLecture() {
                 <span className="text-sm font-semibold">
                   Click to choose a video file
                 </span>
-                <span className="text-xs">MP4 video recommended</span>
+                <span className="text-xs">
+                  Generates HLS stream, chapters, VTT captions, notes &amp; quiz
+                </span>
                 <input
                   type="file"
                   className="hidden"
@@ -193,7 +276,9 @@ function AddLecture() {
             disabled={submitting}
             className="btn-brand w-full py-3"
           >
-            {submitting ? "Uploading Lecture..." : "Upload & Publish Lecture"}
+            {submitting
+              ? "Uploading & Generating AI Assets..."
+              : "Upload & Publish Lecture"}
           </button>
         </form>
       </div>

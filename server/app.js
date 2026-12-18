@@ -1,17 +1,31 @@
 import cookieParser from "cookie-parser";
-import { config } from "dotenv";
-config();
-import express from "express";
 import cors from "cors";
+import { config } from "dotenv";
+import express from "express";
 import morgan from "morgan";
-import userRoutes from "./routes/userRoutes.js";
-import courseRoutes from "./routes/courseRoutes.js";
-import paymentRoutes from "./routes/paymentRoutes.js";
-import miscellaneousRoute from "./routes/miscellaneousRoute.js"
+
 import errorMiddleware from "./middlewares/errorMiddleware.js";
+import aiRoutes from "./routes/aiRoutes.js";
+import certificateRoutes from "./routes/certificateRoutes.js";
+import courseRoutes from "./routes/courseRoutes.js";
+import learningRoutes from "./routes/learningRoutes.js";
+import miscellaneousRoute from "./routes/miscellaneousRoute.js";
+import paymentRoutes from "./routes/paymentRoutes.js";
+import userRoutes from "./routes/userRoutes.js";
+
+config();
+
 const app = express();
 
-app.use(express.json());
+app.use(
+  express.json({
+    verify: (req, _res, buf) => {
+      if (req.originalUrl?.includes("/payments/webhook")) {
+        req.rawBody = buf.toString("utf8");
+      }
+    },
+  })
+);
 
 app.use(express.urlencoded({ extended: true }));
 
@@ -29,7 +43,6 @@ app.use(
 );
 
 app.use(cookieParser());
-
 app.use(morgan("dev"));
 
 app.use("/ping", function (req, res) {
@@ -39,11 +52,13 @@ app.use("/ping", function (req, res) {
 app.use("/api/v1/user", userRoutes);
 app.use("/api/v1/courses", courseRoutes);
 app.use("/api/v1/payments", paymentRoutes);
-app.use("/api/v1/miss",miscellaneousRoute)
-// Routes of three modules
+app.use("/api/v1/miss", miscellaneousRoute);
+app.use("/api/v1/learning", learningRoutes);
+app.use("/api/v1/ai", aiRoutes);
+app.use("/api/v1/certificates", certificateRoutes);
 
 app.all("*", function (req, res) {
-  res.status(404).send('"Oops! 404 Not found');
+  res.status(404).send("Oops! 404 Not found");
 });
 
 app.use(errorMiddleware);

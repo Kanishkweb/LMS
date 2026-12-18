@@ -6,6 +6,8 @@ import axiosInstance from "../../Helpers/axiosInstance";
 const initialState = {
   key: "",
   subscription_id: "",
+  order_id: "",
+  pricing: null,
   isPaymentVerified: false,
   allPayments: {},
   finalMonths: {},
@@ -29,13 +31,16 @@ export const getRazorPayId = createAsyncThunk(
 
 export const purchaseCourseBundle = createAsyncThunk(
   "razorpay/purchaseCourse",
-  async (_, { rejectWithValue }) => {
+  async (payload = {}, { rejectWithValue }) => {
     try {
-      const response = await axiosInstance.post("/payments/subscription");
+      const response = await axiosInstance.post(
+        "/payments/subscription",
+        payload
+      );
       return response.data;
     } catch (error) {
       const message =
-        error?.response?.data?.message || "Could not initialize subscription";
+        error?.response?.data?.message || "Could not initialize checkout";
       toast.error(message);
       return rejectWithValue(message);
     }
@@ -46,11 +51,7 @@ export const verifyUserPayment = createAsyncThunk(
   "payments/verify",
   async (data, { rejectWithValue }) => {
     try {
-      const response = await axiosInstance.post("/payments/verify", {
-        razorpay_payment_id: data.razorpay_payment_id,
-        razorpay_subscription_id: data.razorpay_subscription_id,
-        razorpay_signature: data.razorpay_signature,
-      });
+      const response = await axiosInstance.post("/payments/verify", data);
       return response.data;
     } catch (error) {
       const message =
@@ -111,6 +112,8 @@ const razorpaySlice = createSlice({
       .addCase(purchaseCourseBundle.fulfilled, (state, action) => {
         state.loading = false;
         state.subscription_id = action?.payload?.subscription_id || "";
+        state.order_id = action?.payload?.order_id || "";
+        state.pricing = action?.payload?.pricing || null;
       })
       .addCase(purchaseCourseBundle.rejected, (state) => {
         state.loading = false;

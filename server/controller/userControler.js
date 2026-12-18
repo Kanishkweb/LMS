@@ -4,6 +4,8 @@ import cloudinary from "cloudinary";
 import sendEmail from "../utils/sendMail.js";
 import fs from "fs/promises";
 import crypto from "crypto";
+import jwt from "jsonwebtoken";
+
 const isProduction = process.env.NODE_ENV === "production";
 const cookieOptions = {
   maxAge: 7 * 24 * 60 * 60 * 1000,
@@ -12,39 +14,100 @@ const cookieOptions = {
   sameSite: isProduction ? "none" : "lax",
 };
 
+let cachedGoogleKeys = null;
+let cachedGoogleKeysExpiry = 0;
+
+async function getGooglePublicKeys() {
+  if (cachedGoogleKeys && Date.now() < cachedGoogleKeysExpiry) {
+    return cachedGoogleKeys;
+  }
+  const response = await fetch("https://www.googleapis.com/oauth2/v3/certs");
+  if (!response.ok) {
+    throw new Error("Unable to fetch Google JWKS certificates");
+  }
+  const data = await response.json();
+  cachedGoogleKeys = data.keys || [];
+  cachedGoogleKeysExpiry = Date.now() + 60 * 60 * 1000;
+  return cachedGoogleKeys;
+}
+
+async function verifyGoogleIdToken(idToken) {
+  const parts = idToken.split(".");
+  if (parts.length !== 3) {
+    throw new Error("Malformed Google ID token");
+  }
+
+  const header = JSON.parse(Buffer.from(parts[0], "base64url").toString("utf8"));
+  const keys = await getGooglePublicKeys();
+  const matchingJwk = keys.find((k) => k.kid === header.kid);
+
+  if (!matchingJwk) {
+    throw new Error("Google signing key not found");
+  }
+
+  const publicKey = crypto.createPublicKey({ key: matchingJwk, format: "jwk" });
+  const payload = jwt.verify(idToken, publicKey, {
+    algorithms: ["RS256"],
+    issuer: ["https://accounts.google.com", "accounts.google.com"],
+  });
+
+  const expectedClientId = process.env.GOOGLE_CLIENT_ID;
+  if (expectedClientId && payload.aud !== expectedClientId) {
+    throw new Error("Google token audience mismatch");
+  }
+
+  return payload;
+}
+
 const register = async (req, res, next) => {
   try {
-    const { fullName, email, password, avatar } = req.body;
+    const { fullName, email, password, referralCode } = req.body;
 
     if (!fullName || !email || !password) {
       return next(new AppError("All fields are required", 400));
     }
-    const userExists = await User.findOne({ email });
 
+    const userExists = await User.findOne({ email });
     if (userExists) {
-      console.log(userExists);
-      return next(new AppError("Email already exist", 400));
+      return next(new AppError("Email already exists", 400));
+    }
+
+    let startingCredits = 0;
+    let referredByCode = "";
+
+    if (referralCode && referralCode.trim()) {
+      const referrer = await User.findOne({
+        referralCode: referralCode.trim().toUpperCase(),
+      });
+      if (referrer) {
+        referrer.referralCredits = (referrer.referralCredits || 0) + 100;
+        await referrer.save({ validateBeforeSave: false });
+        startingCredits = 100;
+        referredByCode = referrer.referralCode;
+      }
     }
 
     const user = await User.create({
       fullName,
       email,
       password,
+      authProvider: "local",
+      referredBy: referredByCode,
+      referralCredits: startingCredits,
       avatar: {
         public_id: email,
         secure_url:
-          "https://media.licdn.com/dms/image/C4E03AQGfSxBUwRzq7Q/profile-displayphoto-shrink_800_800/0/1642192647380?e=2147483647&v=beta&t=xB6IguoQStKv5FRrC82zyt6ExYdVysivYOTMwzIFoKo",
+          "https://api.dicebear.com/7.x/initials/svg?seed=" +
+          encodeURIComponent(fullName),
       },
     });
 
     if (!user) {
       return next(
-        new AppError("User registration failed please try again", 400)
+        new AppError("User registration failed, please try again", 400)
       );
     }
 
-    // Todo : File Upload
-    console.log("File Details", JSON.stringify(req.file));
     if (req.file) {
       try {
         const result = await cloudinary.v2.uploader.upload(req.file.path, {
@@ -59,30 +122,103 @@ const register = async (req, res, next) => {
           user.avatar.public_id = result.public_id;
           user.avatar.secure_url = result.secure_url;
         }
-
-        // Remove file from server
         await fs.rm(req.file.path).catch(() => {});
       } catch (error) {
         await fs.rm(req.file.path).catch(() => {});
         return next(
-          new AppError(error?.message || "File not uploaded, please try again", 500)
+          new AppError(
+            error?.message || "File not uploaded, please try again",
+            500
+          )
         );
       }
     }
 
     await user.save();
-
     user.password = undefined;
 
     const token = await user.generateJWTToken();
-
     res.cookie("token", token, cookieOptions);
 
-    res
-      .status(201)
-      .json({ success: true, message: "User Created Successfully", user });
+    res.status(201).json({
+      success: true,
+      message: "User Created Successfully",
+      user,
+    });
   } catch (error) {
     return next(new AppError(error?.message || "Registration failed", 500));
+  }
+};
+
+const googleAuth = async (req, res, next) => {
+  try {
+    const { credential, referralCode } = req.body;
+    if (!credential) {
+      return next(new AppError("Google credential token is required", 400));
+    }
+
+    const payload = await verifyGoogleIdToken(credential);
+    const { sub: googleId, email, name, picture, email_verified } = payload;
+
+    if (!email || email_verified === false) {
+      return next(new AppError("Google email is not verified", 400));
+    }
+
+    let user = await User.findOne({ email: email.toLowerCase() });
+
+    if (!user) {
+      let startingCredits = 0;
+      let referredByCode = "";
+
+      if (referralCode && referralCode.trim()) {
+        const referrer = await User.findOne({
+          referralCode: referralCode.trim().toUpperCase(),
+        });
+        if (referrer) {
+          referrer.referralCredits = (referrer.referralCredits || 0) + 100;
+          await referrer.save({ validateBeforeSave: false });
+          startingCredits = 100;
+          referredByCode = referrer.referralCode;
+        }
+      }
+
+      user = await User.create({
+        fullName: name || email.split("@")[0],
+        email: email.toLowerCase(),
+        authProvider: "google",
+        googleId,
+        referredBy: referredByCode,
+        referralCredits: startingCredits,
+        avatar: {
+          public_id: `google_${googleId}`,
+          secure_url:
+            picture ||
+            "https://api.dicebear.com/7.x/initials/svg?seed=" +
+              encodeURIComponent(name || email),
+        },
+      });
+    } else {
+      if (!user.googleId) {
+        user.googleId = googleId;
+      }
+      if (picture && (!user.avatar?.secure_url || user.avatar.public_id === user.email)) {
+        user.avatar.secure_url = picture;
+      }
+      await user.save({ validateBeforeSave: false });
+    }
+
+    const token = await user.generateJWTToken();
+    res.cookie("token", token, cookieOptions);
+
+    res.status(200).json({
+      success: true,
+      message: "Signed in with Google successfully",
+      user,
+    });
+  } catch (error) {
+    return next(
+      new AppError(error?.message || "Google authentication failed", 401)
+    );
   }
 };
 
@@ -93,11 +229,24 @@ const login = async (req, res, next) => {
     if (!email || !password) {
       return next(new AppError("Please Enter Email & Password", 400));
     }
-    const user = await User.findOne({
-      email,
-    }).select("+password");
 
-    if (!user || !(await user.comparePassword(password))) {
+    const user = await User.findOne({ email }).select("+password");
+
+    if (!user) {
+      return next(new AppError("Email or password does not match", 400));
+    }
+
+    if (user.authProvider === "google" && !user.password) {
+      return next(
+        new AppError(
+          "This account uses Google Sign-In. Please continue with Google.",
+          400
+        )
+      );
+    }
+
+    const isMatch = await user.comparePassword(password);
+    if (!isMatch) {
       return next(new AppError("Email or password does not match", 400));
     }
 
@@ -115,6 +264,7 @@ const login = async (req, res, next) => {
     return next(new AppError(error?.message || "Login failed", 500));
   }
 };
+
 const logout = (req, res) => {
   res.cookie("token", null, {
     secure: isProduction,
@@ -128,6 +278,7 @@ const logout = (req, res) => {
     message: "User logged out successfully",
   });
 };
+
 const getProfile = async (req, res, next) => {
   try {
     const userId = req.user.id;
@@ -147,17 +298,15 @@ const getProfile = async (req, res, next) => {
   }
 };
 
-// Admin Route
 const changeUserRole = async (req, res, next) => {
   try {
-    let email = req.body.email;
-    const Userxyz = await User.findOneAndUpdate(
+    const email = req.body.email;
+    const updatedUser = await User.findOneAndUpdate(
       { email },
-      {
-        role: "ADMIN",
-      }
+      { role: "ADMIN" },
+      { new: true }
     );
-    if (!email || !Userxyz) {
+    if (!email || !updatedUser) {
       return next(new AppError("Cannot Find Email or Update Role", 400));
     }
     res.status(200).json({
@@ -169,7 +318,6 @@ const changeUserRole = async (req, res, next) => {
   }
 };
 
-// Forgot Password
 const forgotPassword = async (req, res, next) => {
   try {
     const { email } = req.body;
@@ -178,16 +326,16 @@ const forgotPassword = async (req, res, next) => {
     }
 
     const user = await User.findOne({ email });
-
     if (!user) {
       return next(new AppError("User not found", 404));
     }
 
     const resetToken = await user.getResetPasswordToken();
-
     await user.save({ validateBeforeSave: false });
 
-    const frontendBaseUrl = (process.env.FRONTEND_URL || "http://localhost:5173").replace(/\/+$/, "");
+    const frontendBaseUrl = (
+      process.env.FRONTEND_URL || "http://localhost:5173"
+    ).replace(/\/+$/, "");
     const resetPasswordUrl = `${frontendBaseUrl}/password/reset/${resetToken}`;
 
     const message = `You can reset your password by clicking the link below:\n\n${resetPasswordUrl}\n\nIf you did not request this, please ignore this email.`;
@@ -243,7 +391,6 @@ const resetPassword = async (req, res, next) => {
     user.password = password;
     user.forgotPasswordToken = undefined;
     user.forgotPasswordExpiry = undefined;
-
     await user.save();
 
     res.status(200).json({
@@ -265,21 +412,17 @@ const changePassword = async (req, res, next) => {
     }
 
     const user = await User.findById(userId).select("+password");
-
     if (!user) {
       return next(new AppError("User not found", 404));
     }
 
     const isPasswordValid = await user.comparePassword(oldPassword);
-
     if (!isPasswordValid) {
       return next(new AppError("Invalid old password", 400));
     }
 
     user.password = newPassword;
-
     await user.save();
-
     user.password = undefined;
 
     res.status(200).json({
@@ -291,18 +434,12 @@ const changePassword = async (req, res, next) => {
   }
 };
 
-/**
- *
- * @UpdateUserProfile
- *  @EditProfile
- */
 const updateUser = async (req, res, next) => {
   try {
     const { fullName } = req.body;
     const { id } = req.user;
 
     const user = await User.findById(id);
-
     if (!user) {
       return next(new AppError("User not found", 400));
     }
@@ -312,7 +449,11 @@ const updateUser = async (req, res, next) => {
     }
 
     if (req.file) {
-      if (user.avatar?.public_id && user.avatar.public_id !== user.email) {
+      if (
+        user.avatar?.public_id &&
+        user.avatar.public_id !== user.email &&
+        !user.avatar.public_id.startsWith("google_")
+      ) {
         await cloudinary.v2.uploader
           .destroy(user.avatar.public_id)
           .catch(() => {});
@@ -331,12 +472,14 @@ const updateUser = async (req, res, next) => {
           user.avatar.public_id = result.public_id;
           user.avatar.secure_url = result.secure_url;
         }
-
         await fs.rm(req.file.path).catch(() => {});
       } catch (error) {
         await fs.rm(req.file.path).catch(() => {});
         return next(
-          new AppError(error?.message || "File not uploaded, please try again", 500)
+          new AppError(
+            error?.message || "File not uploaded, please try again",
+            500
+          )
         );
       }
     }
@@ -355,6 +498,7 @@ const updateUser = async (req, res, next) => {
 
 export {
   register,
+  googleAuth,
   login,
   logout,
   getProfile,

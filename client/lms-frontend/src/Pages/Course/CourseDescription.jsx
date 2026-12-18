@@ -1,12 +1,14 @@
 import { useEffect } from "react";
 import {
   FiArrowLeft,
+  FiAward,
   FiBookOpen,
   FiCheckCircle,
+  FiCpu,
   FiEdit3,
-  FiLock,
   FiPlayCircle,
   FiTag,
+  FiUnlock,
   FiUser,
 } from "react-icons/fi";
 import { useSelector } from "react-redux";
@@ -33,15 +35,22 @@ const CourseDescription = () => {
     state?.numberofLecture ??
     state?.numberoflectures ??
     0;
+  const freePreviewCount = state?.freePreviewCount ?? 0;
+  const coursePrice = state?.price ?? 299;
   const hasValidThumbnail =
     state?.thumbnail?.secure_url && state.thumbnail.secure_url !== "Dummy";
+  const hasPurchasedThisCourse = (data?.purchasedCourses || []).some(
+    (id) => id === state._id
+  );
   const canWatch =
-    isLoggedIn && (role === "ADMIN" || data?.subscription?.status === "active");
+    isLoggedIn &&
+    (role === "ADMIN" ||
+      data?.subscription?.status === "active" ||
+      hasPurchasedThisCourse);
 
   return (
     <HomeLayout>
       <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 lg:px-8 space-y-8">
-        {/* Breadcrumb */}
         <Link
           to="/courses"
           className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-amber-500 transition-colors"
@@ -54,10 +63,19 @@ const CourseDescription = () => {
           {/* Left: Details */}
           <div className="lg:col-span-7 space-y-6">
             <div className="space-y-4">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-600 dark:text-amber-400">
-                <FiTag className="h-3.5 w-3.5" />
-                {state?.category || "Course"}
-              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-600 dark:text-amber-400">
+                  <FiTag className="h-3.5 w-3.5" />
+                  {state?.category || "Course"}
+                </span>
+                {freePreviewCount > 0 && (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                    <FiUnlock className="h-3.5 w-3.5" />
+                    {freePreviewCount} Free Preview{" "}
+                    {freePreviewCount === 1 ? "Lesson" : "Lessons"}
+                  </span>
+                )}
+              </div>
 
               <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white leading-tight">
                 {state?.title}
@@ -92,24 +110,24 @@ const CourseDescription = () => {
 
             <div className="surface-card p-6 space-y-4">
               <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">
-                What&apos;s included
+                Retention &amp; Proof-of-Work Features
               </h2>
               <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm text-slate-600 dark:text-slate-300">
                 <li className="flex items-center gap-2.5">
-                  <FiCheckCircle className="h-4 w-4 text-emerald-500 shrink-0" />
-                  <span>Full HD on-demand video lectures</span>
+                  <FiCpu className="h-4 w-4 text-amber-500 shrink-0" />
+                  <span>Timestamp-aware AI Tutor &amp; Viva</span>
                 </li>
                 <li className="flex items-center gap-2.5">
                   <FiCheckCircle className="h-4 w-4 text-emerald-500 shrink-0" />
-                  <span>Progress tracking across lessons</span>
+                  <span>Adaptive quizzes &amp; gated checkpoints</span>
                 </li>
                 <li className="flex items-center gap-2.5">
-                  <FiCheckCircle className="h-4 w-4 text-emerald-500 shrink-0" />
-                  <span>1-year Pro Bundle coverage</span>
+                  <FiAward className="h-4 w-4 text-amber-500 shrink-0" />
+                  <span>Publicly verifiable skill certificate</span>
                 </li>
                 <li className="flex items-center gap-2.5">
-                  <FiCheckCircle className="h-4 w-4 text-emerald-500 shrink-0" />
-                  <span>Desktop &amp; mobile friendly player</span>
+                  <FiPlayCircle className="h-4 w-4 text-emerald-500 shrink-0" />
+                  <span>Adaptive HLS stream + smart resume</span>
                 </li>
               </ul>
             </div>
@@ -132,14 +150,14 @@ const CourseDescription = () => {
                 )}
               </div>
 
-              <div className="p-6 space-y-5">
+              <div className="p-6 space-y-4">
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                      Access Plan
+                      {canWatch ? "Access Status" : "Flexible Buying"}
                     </p>
                     <p className="font-display text-2xl font-extrabold text-slate-900 dark:text-white">
-                      {canWatch ? "Unlocked" : "₹499 / year"}
+                      {canWatch ? "Unlocked" : `₹${coursePrice} or ₹499/yr`}
                     </p>
                   </div>
                   <span
@@ -149,7 +167,7 @@ const CourseDescription = () => {
                         : "bg-amber-500/15 text-amber-600 dark:text-amber-400"
                     }`}
                   >
-                    {canWatch ? "Full Access" : "Pro Bundle"}
+                    {canWatch ? "Full Access" : "Bundle Available"}
                   </span>
                 </div>
 
@@ -166,27 +184,46 @@ const CourseDescription = () => {
                     <FiPlayCircle className="h-5 w-5" />
                     Watch Lectures
                   </button>
-                ) : isLoggedIn ? (
-                  <button
-                    type="button"
-                    onClick={() => navigate("/checkout")}
-                    className="btn-brand w-full py-3.5 text-base"
-                  >
-                    <FiLock className="h-4 w-4" />
-                    Subscribe to Unlock
-                  </button>
                 ) : (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      navigate("/login", {
-                        state: { from: { pathname: "/courses" } },
-                      })
-                    }
-                    className="btn-brand w-full py-3.5 text-base"
-                  >
-                    Sign In to Enroll
-                  </button>
+                  <div className="space-y-2.5">
+                    {freePreviewCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          navigate("/course/displaylectures", {
+                            state: { ...state },
+                          })
+                        }
+                        className="btn-secondary-brand w-full py-3 border-emerald-500/40 text-emerald-600 dark:text-emerald-400"
+                      >
+                        <FiUnlock className="h-4 w-4" />
+                        Watch Free Preview
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        isLoggedIn
+                          ? navigate("/checkout", {
+                              state: {
+                                mode: "bundle",
+                                courseId: state._id,
+                                courseTitle: state.title,
+                                coursePrice,
+                              },
+                            })
+                          : navigate("/login", {
+                              state: { from: { pathname: "/courses" } },
+                            })
+                      }
+                      className="btn-brand w-full py-3.5 text-base"
+                    >
+                      {isLoggedIn
+                        ? "Buy Course or Pro Bundle"
+                        : "Sign In to Enroll"}
+                    </button>
+                  </div>
                 )}
 
                 {role === "ADMIN" && (
