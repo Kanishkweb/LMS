@@ -1,0 +1,36 @@
+name: Production Build & Deployment
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  verify-and-deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://lms-zeta-liard.vercel.app/
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install & verify backend syntax
+        working-directory: server
+        run: |
+          npm ci
+          find . -maxdepth 3 -name "*.js" -not -path "./node_modules/*" -print0 | xargs -0 -n1 node --check
+
+      - name: Install, lint & build frontend
+        working-directory: client/lms-frontend
+        run: |
+          npm ci
+          npm run lint
+          npm run build
