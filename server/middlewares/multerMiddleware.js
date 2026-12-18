@@ -1,26 +1,28 @@
+import fs from "fs";
 import path from "path";
 
 import multer from "multer";
 
+const uploadDir = "uploads";
+if (!fs.existsSync(uploadDir)) {
+  fs.mkdirSync(uploadDir, { recursive: true });
+}
+
 const upload = multer({
-  dest: "uploads/",
-  limits: { fileSize: 50 * 1024 * 1024 }, // 50 mb in size max limit
+  dest: `${uploadDir}/`,
+  limits: { fileSize: 50 * 1024 * 1024 },
   storage: multer.diskStorage({
-    destination: "uploads/",
+    destination: `${uploadDir}/`,
     filename: (_req, file, cb) => {
-      cb(null, file.originalname);
+      const safeName = file.originalname.replace(/[^a-zA-Z0-9._-]/g, "_");
+      cb(null, `${Date.now()}-${safeName}`);
     },
   }),
   fileFilter: (_req, file, cb) => {
-    let ext = path.extname(file.originalname);
+    const ext = path.extname(file.originalname).toLowerCase();
+    const allowed = [".jpg", ".jpeg", ".webp", ".png", ".mp4", ".mov", ".webm"];
 
-    if (
-      ext !== ".jpg" &&
-      ext !== ".jpeg" &&
-      ext !== ".webp" &&
-      ext !== ".png" &&
-      ext !== ".mp4"
-    ) {
+    if (!allowed.includes(ext)) {
       cb(new Error(`Unsupported file type! ${ext}`), false);
       return;
     }

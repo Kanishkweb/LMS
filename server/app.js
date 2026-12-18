@@ -17,6 +17,8 @@ config();
 
 const app = express();
 
+app.set("trust proxy", 1);
+
 app.use(
   express.json({
     verify: (req, _res, buf) => {
@@ -29,11 +31,16 @@ app.use(
 
 app.use(express.urlencoded({ extended: true }));
 
+const envOrigins = (process.env.FRONTEND_URL || "")
+  .split(",")
+  .map((u) => u.trim().replace(/\/+$/, ""))
+  .filter(Boolean);
+
 const allowedOrigins = [
   "http://localhost:5173",
   "http://127.0.0.1:5173",
-  process.env.FRONTEND_URL?.replace(/\/+$/, ""),
-].filter(Boolean);
+  ...envOrigins,
+];
 
 app.use(
   cors({
@@ -47,6 +54,10 @@ app.use(morgan("dev"));
 
 app.use("/ping", function (req, res) {
   res.send("pong");
+});
+
+app.get("/health", function (req, res) {
+  res.status(200).json({ status: "ok", timestamp: new Date().toISOString() });
 });
 
 app.use("/api/v1/user", userRoutes);
