@@ -19,11 +19,14 @@ const initialState = {
   loading: false,
 };
 
-function persistUser(state, user) {
+function persistUser(state, user, token) {
   if (!user) return;
   localStorage.setItem("data", JSON.stringify(user));
   localStorage.setItem("isLoggedIn", "true");
   localStorage.setItem("role", user.role || "USER");
+  if (token) {
+    localStorage.setItem("token", token);
+  }
   state.isLoggedIn = true;
   state.data = user;
   state.role = user.role || "USER";
@@ -33,6 +36,7 @@ function clearSession(state) {
   localStorage.removeItem("data");
   localStorage.removeItem("isLoggedIn");
   localStorage.removeItem("role");
+  localStorage.removeItem("token");
   state.data = {};
   state.isLoggedIn = false;
   state.role = "";
@@ -250,7 +254,7 @@ const authSlice = createSlice({
       })
       .addCase(createAccount.fulfilled, (state, action) => {
         state.loading = false;
-        persistUser(state, action?.payload?.user);
+        persistUser(state, action?.payload?.user, action?.payload?.token);
       })
       .addCase(createAccount.rejected, (state) => {
         state.loading = false;
@@ -260,7 +264,7 @@ const authSlice = createSlice({
       })
       .addCase(googleAuthLogin.fulfilled, (state, action) => {
         state.loading = false;
-        persistUser(state, action?.payload?.user);
+        persistUser(state, action?.payload?.user, action?.payload?.token);
       })
       .addCase(googleAuthLogin.rejected, (state) => {
         state.loading = false;
@@ -270,7 +274,7 @@ const authSlice = createSlice({
       })
       .addCase(login.fulfilled, (state, action) => {
         state.loading = false;
-        persistUser(state, action?.payload?.user);
+        persistUser(state, action?.payload?.user, action?.payload?.token);
       })
       .addCase(login.rejected, (state) => {
         state.loading = false;

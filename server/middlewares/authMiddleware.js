@@ -1,9 +1,20 @@
 import jwt from "jsonwebtoken";
 import AppError from "../utils/errorUtils.js";
 
+function extractToken(req) {
+  if (req.cookies?.token) {
+    return req.cookies.token;
+  }
+  const authHeader = req.headers?.authorization;
+  if (authHeader && authHeader.startsWith("Bearer ")) {
+    return authHeader.slice(7).trim();
+  }
+  return null;
+}
+
 const isLoggedIn = async (req, res, next) => {
   try {
-    const { token } = req.cookies;
+    const token = extractToken(req);
 
     if (!token) {
       return next(new AppError("Unauthenticated, please login again", 401));

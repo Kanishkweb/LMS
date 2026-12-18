@@ -10,7 +10,12 @@ import AppError from "../utils/errorUtils.js";
 
 async function resolveOptionalUser(req) {
   try {
-    const token = req.cookies?.token;
+    const authHeader = req.headers?.authorization;
+    const bearerToken =
+      authHeader && authHeader.startsWith("Bearer ")
+        ? authHeader.slice(7).trim()
+        : null;
+    const token = req.cookies?.token || bearerToken;
     if (!token) return null;
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
     return await User.findById(decoded.id);

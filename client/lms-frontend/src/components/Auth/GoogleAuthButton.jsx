@@ -12,7 +12,7 @@ const GoogleAuthButton = ({ referralCode = "", redirectTo = "/" }) => {
   const buttonRef = useRef(null);
   const [gsiReady, setGsiReady] = useState(false);
 
-  const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
+  const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim();
 
   useEffect(() => {
     if (!clientId) return;

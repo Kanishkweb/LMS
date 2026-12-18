@@ -6,13 +6,19 @@ import fs from "fs/promises";
 import crypto from "crypto";
 import jwt from "jsonwebtoken";
 
-const isProduction = process.env.NODE_ENV === "production";
-const cookieOptions = {
-  maxAge: 7 * 24 * 60 * 60 * 1000,
-  httpOnly: true,
-  secure: isProduction,
-  sameSite: isProduction ? "none" : "lax",
-};
+function getCookieOptions(req) {
+  const isHttps =
+    Boolean(req?.secure) ||
+    req?.headers?.["x-forwarded-proto"] === "https" ||
+    process.env.NODE_ENV === "production";
+
+  return {
+    maxAge: 7 * 24 * 60 * 60 * 1000,
+    httpOnly: true,
+    secure: isHttps,
+    sameSite: isHttps ? "none" : "lax",
+  };
+}
 
 let cachedGoogleKeys = null;
 let cachedGoogleKeysExpiry = 0;
@@ -138,12 +144,13 @@ const register = async (req, res, next) => {
     user.password = undefined;
 
     const token = await user.generateJWTToken();
-    res.cookie("token", token, cookieOptions);
+    res.cookie("token", token, getCookieOptions(req));
 
     res.status(201).json({
       success: true,
       message: "User Created Successfully",
       user,
+      token,
     });
   } catch (error) {
     return next(new AppError(error?.message || "Registration failed", 500));
@@ -208,12 +215,13 @@ const googleAuth = async (req, res, next) => {
     }
 
     const token = await user.generateJWTToken();
-    res.cookie("token", token, cookieOptions);
+    res.cookie("token", token, getCookieOptions(req));
 
     res.status(200).json({
       success: true,
       message: "Signed in with Google successfully",
       user,
+      token,
     });
   } catch (error) {
     return next(
@@ -253,12 +261,13 @@ const login = async (req, res, next) => {
     const token = await user.generateJWTToken();
     user.password = undefined;
 
-    res.cookie("token", token, cookieOptions);
+    res.cookie("token", token, getCookieOptions(req));
 
     res.status(200).json({
       success: true,
       message: "User logged in successfully",
       user,
+      token,
     });
   } catch (error) {
     return next(new AppError(error?.message || "Login failed", 500));
@@ -266,11 +275,10 @@ const login = async (req, res, next) => {
 };
 
 const logout = (req, res) => {
+  const opts = getCookieOptions(req);
   res.cookie("token", null, {
-    secure: isProduction,
-    sameSite: isProduction ? "none" : "lax",
+    ...opts,
     maxAge: 0,
-    httpOnly: true,
   });
 
   res.status(200).json({
