@@ -1,8 +1,8 @@
-import { useState } from "react";
-import { AiOutlineArrowLeft } from "react-icons/ai";
+import { useEffect, useState } from "react";
+import { toast } from "react-hot-toast";
+import { FiArrowLeft, FiImage, FiSave } from "react-icons/fi";
 import { useDispatch } from "react-redux";
-import { Link, useNavigate } from "react-router-dom";
-import { useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import HomeLayout from "../../Layouts/HomeLayout";
 import { updateCourse } from "../../Redux/Slices/CourseSlice";
@@ -12,89 +12,129 @@ const UpdateCourse = () => {
   const navigate = useNavigate();
   const { state } = useLocation();
 
-  // The course data from the state with useLocation();
-
-  // For image preview
-  const [previewImage, setPreviewImage] = useState(state.thumbnail.secure_url);
+  const [submitting, setSubmitting] = useState(false);
+  const [previewImage, setPreviewImage] = useState(
+    state?.thumbnail?.secure_url !== "Dummy"
+      ? state?.thumbnail?.secure_url || ""
+      : ""
+  );
 
   const [userInput, setUserInput] = useState({
-    title: state.title,
-    category: state.category,
-    createdBy: state.createdBy,
-    description: state.description,
-    thumbnail: {
-      public_id: state.thumbnail.public_id,
-      secure_url: state.thumbnail.secure_url,
-    },
-    _id: state._id,
+    title: state?.title || "",
+    category: state?.category || "",
+    createdBy: state?.createdBy || "",
+    description: state?.description || "",
+    thumbnailFile: null,
   });
 
-  // Function for uploading the Image
-  function handleImageUpload(e) {
-    e.preventDefault();
-    const uploadedImage = e.target.files[0];
-    if (uploadedImage) {
-      const fileReader = new FileReader();
-      fileReader.readAsDataURL(uploadedImage);
-      fileReader.addEventListener("load", function () {
-        setUserInput({
-          ...userInput,
-          thumbnail: uploadedImage,
-        });
-        setPreviewImage(this.result);
-      });
+  useEffect(() => {
+    if (!state?._id) {
+      navigate("/admin/dashboard", { replace: true });
     }
+  }, [state, navigate]);
+
+  if (!state?._id) return null;
+
+  function handleImageUpload(e) {
+    const uploadedImage = e.target.files?.[0];
+    if (!uploadedImage) return;
+
+    const fileReader = new FileReader();
+    fileReader.readAsDataURL(uploadedImage);
+    fileReader.addEventListener("load", function () {
+      setUserInput((prev) => ({
+        ...prev,
+        thumbnailFile: uploadedImage,
+      }));
+      setPreviewImage(this.result);
+    });
   }
 
-  // onFormSubmit function
-  async function onFormSubmit(e) {
-    e.preventDefault();
-    const formData = new FormData();
-    Object.keys(userInput).forEach((key) => {
-      formData.append(key, userInput[key]);
-    });
-    const newData = [userInput._id, formData];
-    const response = await dispatch(updateCourse(newData));
-    if (response?.payload?.success) {
-      navigate("/courses");
-    }
-  }
-  // For typing in the form containers
   function handleUserInput(e) {
     const { name, value } = e.target;
-    setUserInput({
-      ...userInput,
-      [name]: value,
-    });
+    setUserInput((prev) => ({ ...prev, [name]: value }));
+  }
+
+  async function onFormSubmit(e) {
+    e.preventDefault();
+    if (
+      !userInput.title.trim() ||
+      !userInput.category.trim() ||
+      !userInput.createdBy.trim() ||
+      !userInput.description.trim()
+    ) {
+      toast.error("All text fields are required");
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append("title", userInput.title.trim());
+    formData.append("category", userInput.category.trim());
+    formData.append("createdBy", userInput.createdBy.trim());
+    formData.append("description", userInput.description.trim());
+    if (userInput.thumbnailFile) {
+      formData.append("thumbnail", userInput.thumbnailFile);
+    }
+
+    setSubmitting(true);
+    const response = await dispatch(updateCourse([state._id, formData]));
+    setSubmitting(false);
+
+    if (response?.payload?.success) {
+      navigate("/admin/dashboard");
+    }
   }
 
   return (
     <HomeLayout>
-      <div className="flex items-center justify-center h-[100vh]">
+      <div className="mx-auto w-full max-w-4xl px-4 py-12 sm:px-6 lg:px-8 space-y-6">
+        <Link
+          to="/admin/dashboard"
+          className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-amber-500"
+        >
+          <FiArrowLeft className="h-4 w-4" />
+          Back to Admin Dashboard
+        </Link>
+
         <form
           onSubmit={onFormSubmit}
-          className="flex flex-col justify-center gap-5 rounded-lg p-4 text-white w-[700px] my-10 shadow-[0_0_10px_black] relative"
+          className="surface-card p-6 sm:p-8 space-y-6"
         >
-          <Link className="absolute top-8 text-2xl link text-accent cursor-pointer">
-            <AiOutlineArrowLeft />
-          </Link>
+          <div className="space-y-1">
+            <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-white">
+              Update Course
+            </h1>
+            <p className="text-sm text-slate-600 dark:text-slate-400">
+              Edit details or replace the thumbnail for{" "}
+              <strong className="text-slate-900 dark:text-white">
+                {state.title}
+              </strong>
+              .
+            </p>
+          </div>
 
-          <h1 className="text-center text-2xl font-bold">Update Course</h1>
-
-          <main className="grid grid-cols-2 gap-x-10">
-            <div className="gap-y-6">
-              <div>
-                <label htmlFor="image_uploads" className="cursor-pointer">
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+            <div className="space-y-5">
+              <div className="space-y-1.5">
+                <span className="block text-sm font-medium text-slate-700 dark:text-slate-300">
+                  Course Thumbnail
+                </span>
+                <label
+                  htmlFor="image_uploads"
+                  className="group relative flex aspect-video w-full cursor-pointer items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 hover:border-amber-500 transition-colors"
+                >
                   {previewImage ? (
                     <img
-                      className="w-full h-44 m-auto border"
+                      className="h-full w-full object-cover"
                       src={previewImage}
+                      alt="Course thumbnail"
                     />
                   ) : (
-                    <div className="w-full h-44 m-auto flex items-center justify-center border">
-                      <h1 className="font-bold text-lg">
-                        Upload your course thumbnail
-                      </h1>
+                    <div className="flex flex-col items-center gap-2 p-4 text-slate-500 dark:text-slate-400">
+                      <FiImage className="h-8 w-8" />
+                      <span className="text-xs font-semibold">
+                        Click to upload new thumbnail
+                      </span>
                     </div>
                   )}
                 </label>
@@ -102,84 +142,101 @@ const UpdateCourse = () => {
                   className="hidden"
                   type="file"
                   id="image_uploads"
-                  accept=".jpg, .jpeg, .png"
+                  accept=".jpg, .jpeg, .png, .webp"
                   name="image_uploads"
                   onChange={handleImageUpload}
                 />
               </div>
-              <div className="flex flex-col gap-1">
-                <label className="text-lg font-semibold" htmlFor="title">
-                  Course title
+
+              <div className="space-y-1.5">
+                <label
+                  className="block text-sm font-medium text-slate-700 dark:text-slate-300"
+                  htmlFor="title"
+                >
+                  Course Title
                 </label>
                 <input
                   required
                   type="text"
                   name="title"
                   id="title"
-                  placeholder="Enter course title"
-                  className="bg-transparent px-2 py-1 border"
+                  className="input-field"
                   value={userInput.title}
                   onChange={handleUserInput}
                 />
               </div>
             </div>
 
-            <div className="flex flex-col gap-1">
-              <div className="flex flex-col gap-1">
-                <label className="text-lg font-semibold" htmlFor="createdBy">
-                  Course Instructor
+            <div className="space-y-5">
+              <div className="space-y-1.5">
+                <label
+                  className="block text-sm font-medium text-slate-700 dark:text-slate-300"
+                  htmlFor="createdBy"
+                >
+                  Instructor Name
                 </label>
                 <input
                   required
                   type="text"
                   name="createdBy"
                   id="createdBy"
-                  placeholder="Enter course instructor"
-                  className="bg-transparent px-2 py-1 border"
+                  className="input-field"
                   value={userInput.createdBy}
                   onChange={handleUserInput}
                 />
               </div>
 
-              <div className="flex flex-col gap-1">
-                <label className="text-lg font-semibold" htmlFor="category">
-                  Course category
+              <div className="space-y-1.5">
+                <label
+                  className="block text-sm font-medium text-slate-700 dark:text-slate-300"
+                  htmlFor="category"
+                >
+                  Category
                 </label>
                 <input
                   required
                   type="text"
                   name="category"
                   id="category"
-                  placeholder="Enter course category"
-                  className="bg-transparent px-2 py-1 border"
+                  className="input-field"
                   value={userInput.category}
                   onChange={handleUserInput}
                 />
               </div>
-              <div className="flex flex-col gap-1">
-                <label className="text-lg font-semibold" htmlFor="description">
-                  Course description
+
+              <div className="space-y-1.5">
+                <label
+                  className="block text-sm font-medium text-slate-700 dark:text-slate-300"
+                  htmlFor="description"
+                >
+                  Course Description
                 </label>
                 <textarea
                   required
-                  type="text"
                   name="description"
                   id="description"
-                  placeholder="Enter course description"
-                  className="bg-transparent px-2 py-1 h-24 overflow-y-scroll resize-none border"
+                  rows={5}
+                  className="input-field resize-none"
                   value={userInput.description}
                   onChange={handleUserInput}
                 />
               </div>
             </div>
-          </main>
+          </div>
 
-          <button
-            type="submit"
-            className="w-full py-2 rounded-sm font-semibold text-lg cursor-pointer bg-yellow-600 hover:bg-yellow-500 transition-all ease-in-out duration-300"
-          >
-            Update Course
-          </button>
+          <div className="flex justify-end gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+            <Link to="/admin/dashboard" className="btn-secondary-brand">
+              Cancel
+            </Link>
+            <button
+              type="submit"
+              disabled={submitting}
+              className="btn-brand px-7"
+            >
+              <FiSave className="h-4 w-4" />
+              {submitting ? "Saving..." : "Save Changes"}
+            </button>
+          </div>
         </form>
       </div>
     </HomeLayout>

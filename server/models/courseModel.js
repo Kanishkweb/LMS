@@ -44,7 +44,7 @@ const courseSchmea = new Schema(
         },
       },
     ],
-    numberofLecture: {
+    numberOfLectures: {
       type: Number,
       default: 0,
     },

@@ -10,32 +10,41 @@ const initialState = {
   allPayments: {},
   finalMonths: {},
   monthlySalesRecord: [],
+  loading: false,
 };
 
-export const getRazorPayId = createAsyncThunk("/razorpay/getId", async () => {
-  try {
-    const response = await axiosInstance.get("/payments/razorpay-key");
-    return response.data;
-  } catch (error) {
-    toast.error("Failded to load data");
+export const getRazorPayId = createAsyncThunk(
+  "razorpay/getId",
+  async (_, { rejectWithValue }) => {
+    try {
+      const response = await axiosInstance.get("/payments/razorpay-key");
+      return response.data;
+    } catch (error) {
+      return rejectWithValue(
+        error?.response?.data?.message || "Failed to load payment key"
+      );
+    }
   }
-});
+);
 
 export const purchaseCourseBundle = createAsyncThunk(
-  "/purchaseCourse",
-  async () => {
+  "razorpay/purchaseCourse",
+  async (_, { rejectWithValue }) => {
     try {
       const response = await axiosInstance.post("/payments/subscription");
       return response.data;
     } catch (error) {
-      toast.error(error?.response?.data?.message);
+      const message =
+        error?.response?.data?.message || "Could not initialize subscription";
+      toast.error(message);
+      return rejectWithValue(message);
     }
   }
 );
 
 export const verifyUserPayment = createAsyncThunk(
-  "/payments/verify",
-  async (data) => {
+  "payments/verify",
+  async (data, { rejectWithValue }) => {
     try {
       const response = await axiosInstance.post("/payments/verify", {
         razorpay_payment_id: data.razorpay_payment_id,
@@ -44,40 +53,45 @@ export const verifyUserPayment = createAsyncThunk(
       });
       return response.data;
     } catch (error) {
-      toast.error(error?.response?.data?.message);
+      const message =
+        error?.response?.data?.message || "Payment verification failed";
+      toast.error(message);
+      return rejectWithValue(message);
     }
   }
 );
 
 export const getPaymentRecord = createAsyncThunk(
-  "/payments/record",
-  async () => {
+  "payments/record",
+  async (_, { rejectWithValue }) => {
     try {
-      console.log("start");
       const response = await axiosInstance.get("/payments/");
-      console.log(response);
-      return (await response).data;
+      return response.data;
     } catch (error) {
-      toast.error("Opreation failed");
+      return rejectWithValue(
+        error?.response?.data?.message || "Failed to load payment records"
+      );
     }
   }
 );
 
-export const cancelCourseBundel = createAsyncThunk(
-  "/payments/cancel",
-  async () => {
+export const cancelCourseBundle = createAsyncThunk(
+  "payments/cancel",
+  async (_, { rejectWithValue }) => {
     try {
-      const response = await axiosInstance.post("/payments/unsubscribe");
-      toast.promise(response, {
-        loading: "unsubscribe the bundle",
-        success: (data) => {
-          return data?.data?.message;
-        },
-        error: "Failed to get unsubscribe ",
+      const promise = axiosInstance.post("/payments/unsubscribe");
+      toast.promise(promise, {
+        loading: "Cancelling subscription...",
+        success: (res) => res?.data?.message || "Subscription cancelled",
+        error: (err) =>
+          err?.response?.data?.message || "Failed to cancel subscription",
       });
-      return (await response).data;
+      const response = await promise;
+      return response.data;
     } catch (error) {
-      toast.error("Opreation failed");
+      return rejectWithValue(
+        error?.response?.data?.message || "Failed to cancel subscription"
+      );
     }
   }
 );
@@ -89,23 +103,31 @@ const razorpaySlice = createSlice({
   extraReducers: (builder) => {
     builder
       .addCase(getRazorPayId.fulfilled, (state, action) => {
-        state.key = action?.payload?.key;
+        state.key = action?.payload?.key || "";
+      })
+      .addCase(purchaseCourseBundle.pending, (state) => {
+        state.loading = true;
       })
       .addCase(purchaseCourseBundle.fulfilled, (state, action) => {
-        state.subscription_id = action?.payload?.subscription_id;
+        state.loading = false;
+        state.subscription_id = action?.payload?.subscription_id || "";
+      })
+      .addCase(purchaseCourseBundle.rejected, (state) => {
+        state.loading = false;
       })
       .addCase(verifyUserPayment.fulfilled, (state, action) => {
-        toast.success(action?.payload?.message);
-        state.isPaymentVerified = action?.payload?.success;
+        if (action?.payload?.message) {
+          toast.success(action.payload.message);
+        }
+        state.isPaymentVerified = Boolean(action?.payload?.success);
       })
-      .addCase(verifyUserPayment.rejected, (state, action) => {
-        toast.success(action?.payload?.message);
-        state.isPaymentVerified = action?.payload?.success;
+      .addCase(verifyUserPayment.rejected, (state) => {
+        state.isPaymentVerified = false;
       })
       .addCase(getPaymentRecord.fulfilled, (state, action) => {
-        state.allPayments = action?.payload?.allPayments;
-        state.finalMonths = action?.payload?.finalMonths;
-        state.monthlySalesRecord = action?.payload?.monthlySalesRecord;
+        state.allPayments = action?.payload?.allPayments || {};
+        state.finalMonths = action?.payload?.finalMonths || {};
+        state.monthlySalesRecord = action?.payload?.monthlySalesRecord || [];
       });
   },
 });

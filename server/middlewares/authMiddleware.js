@@ -2,17 +2,19 @@ import jwt from "jsonwebtoken";
 import AppError from "../utils/errorUtils.js";
 
 const isLoggedIn = async (req, res, next) => {
-  const { token } = req.cookies;
+  try {
+    const { token } = req.cookies;
 
-  if (!token) {
-    return next(new AppError("Unauthenticaed, please login again", 401));
+    if (!token) {
+      return next(new AppError("Unauthenticated, please login again", 401));
+    }
+
+    const userDetails = await jwt.verify(token, process.env.JWT_SECRET);
+    req.user = userDetails;
+    next();
+  } catch (error) {
+    return next(new AppError("Invalid or expired session, please login again", 401));
   }
-
-  const userDetails = await jwt.verify(token, process.env.JWT_SECRET);
-
-  req.user = userDetails;
-
-  next();
 };
 
 const authorizedRoles =
@@ -31,7 +33,7 @@ const authorizedSubscriber = async (req, res, next) => {
   const subscription = req.user.subscription;
   const currentUserRoles = req.user.role;
 
-  if (currentUserRoles !== "admin" && subscription.status !== "active") {
+  if (currentUserRoles !== "ADMIN" && subscription?.status !== "active") {
     return next(new AppError("Subscribe to acess this route", 403));
   }
   next();

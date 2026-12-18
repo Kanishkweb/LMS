@@ -5,75 +5,71 @@ import axiosInstance from "../../Helpers/axiosInstance";
 
 const initialState = {
   lectures: [],
+  loading: false,
+  error: null,
 };
 
-// Function to get all lectures
 export const getCourseLectures = createAsyncThunk(
-  "/course/lecture/get",
-  async (courseId) => {
+  "course/lecture/get",
+  async (courseId, { rejectWithValue }) => {
     try {
-      const res = axiosInstance.get(`/courses/${courseId}`);
-
-      toast.promise(res, {
-        loading: "Fetching the lectures...",
-        success: "Lectures fetched successfully",
-        error: "Failed to fetch lectures",
-      });
-
-      const response = await res;
+      const response = await axiosInstance.get(`/courses/${courseId}`);
       return response.data;
     } catch (error) {
-      toast.error(error?.response?.data?.message);
+      const message =
+        error?.response?.data?.message || "Failed to fetch lectures";
+      toast.error(message);
+      return rejectWithValue(message);
     }
   }
 );
 
-// Function  to add new lecture to the course
 export const addCourseLecture = createAsyncThunk(
-  "/course/lecture/add",
-  async (data) => {
+  "course/lecture/add",
+  async (data, { rejectWithValue }) => {
     const formData = new FormData();
     formData.append("lecture", data.lecture);
     formData.append("title", data.title);
     formData.append("description", data.description);
 
     try {
-      const res = axiosInstance.post(`/courses/${data.id}`, formData);
-
-      toast.promise(res, {
-        loading: "Adding the lecture...",
-        success: "Lecture added successfully",
-        error: "Failed to add lecutre",
+      const promise = axiosInstance.post(`/courses/${data.id}`, formData);
+      toast.promise(promise, {
+        loading: "Uploading lecture video...",
+        success: (res) => res?.data?.message || "Lecture added successfully",
+        error: (err) =>
+          err?.response?.data?.message || "Failed to add lecture",
       });
-      const response = await res;
-
+      const response = await promise;
       return response.data;
     } catch (error) {
-      toast.error(error?.response?.data?.message);
+      return rejectWithValue(
+        error?.response?.data?.message || "Failed to add lecture"
+      );
     }
   }
 );
 
-// function to delete the lecutres from the course
 export const deleteCourseLecture = createAsyncThunk(
-  "/course/lecture/delete",
-  async (data) => {
-    console.log(data);
+  "course/lecture/delete",
+  async (data, { rejectWithValue }) => {
     try {
-      const res = axiosInstance.delete(
+      const promise = axiosInstance.delete(
         `/courses/?courseId=${data.courseId}&lectureId=${data.lectureId}`
       );
-
-      toast.promise(res, {
-        loading: "Deleting the lecture...",
-        success: "Lecture deleted successfully",
-        error: "Failed to delete lecture",
+      toast.promise(promise, {
+        loading: "Removing lecture...",
+        success: (res) =>
+          res?.data?.message || "Lecture deleted successfully",
+        error: (err) =>
+          err?.response?.data?.message || "Failed to delete lecture",
       });
-
-      const response = await res;
-      return response.data;
+      const response = await promise;
+      return { ...response.data, deletedLectureId: data.lectureId };
     } catch (error) {
-      toast.error(error?.response?.data?.message);
+      return rejectWithValue(
+        error?.response?.data?.message || "Failed to delete lecture"
+      );
     }
   }
 );
@@ -81,16 +77,42 @@ export const deleteCourseLecture = createAsyncThunk(
 const lectureSlice = createSlice({
   name: "lecture",
   initialState,
-  reducers: {},
+  reducers: {
+    clearLectures: (state) => {
+      state.lectures = [];
+      state.error = null;
+    },
+  },
   extraReducers: (builder) => {
     builder
+      .addCase(getCourseLectures.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
       .addCase(getCourseLectures.fulfilled, (state, action) => {
-        state.lectures = action?.payload?.lectures;
+        state.loading = false;
+        state.lectures = action?.payload?.lectures || [];
+      })
+      .addCase(getCourseLectures.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload || "Failed to load lectures";
       })
       .addCase(addCourseLecture.fulfilled, (state, action) => {
-        state.lectures = action?.payload?.course?.lectures;
+        if (action?.payload?.course?.lectures) {
+          state.lectures = action.payload.course.lectures;
+        }
+      })
+      .addCase(deleteCourseLecture.fulfilled, (state, action) => {
+        if (action?.payload?.lectures) {
+          state.lectures = action.payload.lectures;
+        } else if (action?.payload?.deletedLectureId) {
+          state.lectures = state.lectures.filter(
+            (l) => l._id !== action.payload.deletedLectureId
+          );
+        }
       });
   },
 });
 
+export const { clearLectures } = lectureSlice.actions;
 export default lectureSlice.reducer;

@@ -1,7 +1,15 @@
 import { useState } from "react";
 import { toast } from "react-hot-toast";
-import { BsPersonCircle } from "react-icons/bs";
-import { useDispatch } from "react-redux";
+import {
+  FiCamera,
+  FiEye,
+  FiEyeOff,
+  FiLock,
+  FiMail,
+  FiUser,
+  FiUserPlus,
+} from "react-icons/fi";
+import { useDispatch, useSelector } from "react-redux";
 import { Link, useNavigate } from "react-router-dom";
 
 import HomeLayout from "../Layouts/HomeLayout";
@@ -10,176 +18,263 @@ import { createAccount } from "../Redux/Slices/authSlice";
 const SignUp = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const loading = useSelector((state) => state.auth.loading);
+
   const [previewImage, setPreviewImage] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [signUpData, setSignUpData] = useState({
     fullName: "",
     email: "",
     password: "",
-    avatar: "",
+    avatar: null,
   });
 
   const handleUserInput = (e) => {
     const { name, value } = e.target;
-    setSignUpData({
-      ...signUpData,
-      [name]: value,
-    });
+    setSignUpData((prev) => ({ ...prev, [name]: value }));
   };
 
   function getImage(event) {
-    event.preventDefault();
-    // Getting the image
-    const uploadedImage = event.target.files[0];
+    const uploadedImage = event.target.files?.[0];
+    if (!uploadedImage) return;
 
-    if (uploadedImage) {
-      setSignUpData({
-        ...signUpData,
-        avatar: uploadedImage,
-      });
-      const fileReader = new FileReader();
-      fileReader.readAsDataURL(uploadedImage);
-      fileReader.addEventListener("load", function () {
-        console.log(this.result);
-        setPreviewImage(this.result);
-      });
-    }
+    setSignUpData((prev) => ({ ...prev, avatar: uploadedImage }));
+    const fileReader = new FileReader();
+    fileReader.readAsDataURL(uploadedImage);
+    fileReader.addEventListener("load", function () {
+      setPreviewImage(this.result);
+    });
   }
 
   async function createNewAccount(event) {
     event.preventDefault();
+
     if (
-      !signUpData.email ||
-      !signUpData.password ||
-      !signUpData.fullName ||
-      !signUpData.avatar
+      !signUpData.fullName.trim() ||
+      !signUpData.email.trim() ||
+      !signUpData.password
     ) {
-      toast.error("Please fill all the details");
+      toast.error("Full name, email, and password are required");
       return;
     }
-    //  Cheaking name field length
-    if (signUpData.fullName.length > 50) {
-      toast.error("Name cannot be more than 50 characters");
+
+    if (signUpData.fullName.trim().length < 5) {
+      toast.error("Full name must be at least 5 characters");
       return;
     }
-    // Cheaking Valid Email
-    if (!signUpData.email.match("^[a-zA-Z0-9+_.-]+@[a-zA-Z0-9.-]+$")) {
-      toast.error("Invalid Email Id");
+
+    if (signUpData.fullName.trim().length > 50) {
+      toast.error("Full name cannot exceed 50 characters");
+      return;
     }
-    if (
-      !/^(?=.*[A-Za-z])(?=.*\d)(?=.*[@$!%*#?&])[A-Za-z\d@$!%*#?&]{8,}$/.test(
-        signUpData.password
-      )
-    ) {
-      toast.error("Use a Strong Password");
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(signUpData.email)) {
+      toast.error("Please enter a valid email address");
+      return;
+    }
+
+    if (signUpData.password.length < 8) {
+      toast.error("Password must be at least 8 characters");
+      return;
     }
 
     const formData = new FormData();
-    formData.append("fullName", signUpData.fullName);
-    formData.append("email", signUpData.email);
+    formData.append("fullName", signUpData.fullName.trim());
+    formData.append("email", signUpData.email.trim());
     formData.append("password", signUpData.password);
-    formData.append("avatar", signUpData.avatar);
+    if (signUpData.avatar) {
+      formData.append("avatar", signUpData.avatar);
+    }
 
-    // dispatch create account action
     const response = await dispatch(createAccount(formData));
-    if (response?.payload?.success) navigate("/");
-
-    setSignUpData({
-      fullName: "",
-      email: "",
-      password: "",
-      avatar: "",
-    });
-    setPreviewImage("");
+    if (response?.payload?.success) {
+      setSignUpData({
+        fullName: "",
+        email: "",
+        password: "",
+        avatar: null,
+      });
+      setPreviewImage("");
+      navigate("/");
+    }
   }
+
+  const passwordStrength = (() => {
+    const p = signUpData.password;
+    if (!p) return { label: "", width: "w-0", color: "" };
+    let score = 0;
+    if (p.length >= 8) score++;
+    if (/[A-Z]/.test(p) && /[a-z]/.test(p)) score++;
+    if (/\d/.test(p)) score++;
+    if (/[@$!%*#?&]/.test(p)) score++;
+    if (score <= 1) return { label: "Weak", width: "w-1/4", color: "bg-rose-500" };
+    if (score === 2) return { label: "Fair", width: "w-2/4", color: "bg-amber-500" };
+    if (score === 3) return { label: "Good", width: "w-3/4", color: "bg-sky-500" };
+    return { label: "Strong", width: "w-full", color: "bg-emerald-500" };
+  })();
+
   return (
     <HomeLayout>
-      <div className="flex items-center justify-center h-[90vh]">
-        <form
-          noValidate
-          onSubmit={createNewAccount}
-          className="flex flex-col justify-center gap-3 rounded-lg p-4 text-white w-96 shadow-md bg-blue-900"
-        >
-          <h1 className="text-center text-2xl font-bold">Registration Page</h1>
-          <label htmlFor="image_uploads" className="cursor-pointer">
-            {previewImage ? (
-              <img
-                src={previewImage}
-                alt=""
-                className="w-24 h-24 rounded-full m-auto"
+      <div className="flex flex-1 items-center justify-center px-4 py-12 sm:px-6">
+        <div className="w-full max-w-md space-y-6">
+          <div className="text-center space-y-2">
+            <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
+              Create your account
+            </h1>
+            <p className="text-sm text-slate-600 dark:text-slate-400">
+              Start exploring courses and track your learning progress
+            </p>
+          </div>
+
+          <form
+            noValidate
+            onSubmit={createNewAccount}
+            className="surface-card p-6 sm:p-8 space-y-5"
+          >
+            {/* Avatar Picker */}
+            <div className="flex flex-col items-center gap-2">
+              <label
+                htmlFor="image_uploads"
+                className="group relative cursor-pointer"
+              >
+                {previewImage ? (
+                  <img
+                    src={previewImage}
+                    alt="Avatar preview"
+                    className="h-24 w-24 rounded-full object-cover ring-2 ring-amber-500/60"
+                  />
+                ) : (
+                  <div className="flex h-24 w-24 items-center justify-center rounded-full border-2 border-dashed border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-900 text-slate-400 group-hover:border-amber-500 group-hover:text-amber-500 transition-colors">
+                    <FiUser className="h-9 w-9" />
+                  </div>
+                )}
+                <span className="absolute bottom-0 right-0 flex h-8 w-8 items-center justify-center rounded-full bg-amber-500 text-slate-950 shadow-md">
+                  <FiCamera className="h-4 w-4" />
+                </span>
+              </label>
+              <span className="text-xs text-slate-500 dark:text-slate-400">
+                Upload profile photo (optional)
+              </span>
+              <input
+                type="file"
+                className="hidden"
+                id="image_uploads"
+                name="image_uploads"
+                accept=".jpg, .jpeg, .png, .webp"
+                onChange={getImage}
               />
-            ) : (
-              <BsPersonCircle className="w-24 h-24 rounded-full m-auto" />
-            )}
-          </label>
-          <input
-            type="file"
-            className="hidden"
-            id="image_uploads"
-            name="image_uploads"
-            onChange={getImage}
-          />
+            </div>
 
-          <div className="flex flex-col gap-1">
-            <label htmlFor="fullName" className="font-semibold">
-              Full Name
-            </label>
-            <input
-              type="text"
-              required
-              name="fullName"
-              id="fullName"
-              placeholder="Enter your FullName"
-              className="bg-transparent px-2 py-1 border"
-              value={signUpData.fullName}
-              onChange={handleUserInput}
-            />
-          </div>
+            <div className="space-y-1.5">
+              <label
+                htmlFor="fullName"
+                className="block text-sm font-medium text-slate-700 dark:text-slate-300"
+              >
+                Full Name
+              </label>
+              <div className="relative">
+                <FiUser className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                <input
+                  type="text"
+                  required
+                  name="fullName"
+                  id="fullName"
+                  placeholder="Alex Johnson"
+                  className="input-field pl-10"
+                  value={signUpData.fullName}
+                  onChange={handleUserInput}
+                />
+              </div>
+            </div>
 
-          <div className="flex flex-col gap-1">
-            <label htmlFor="email" className="font-semibold">
-              Email
-            </label>
-            <input
-              type="text"
-              required
-              name="email"
-              id="email"
-              placeholder="Enter your Email"
-              className="bg-transparent px-2 py-1 border"
-              value={signUpData.email}
-              onChange={handleUserInput}
-            />
-          </div>
+            <div className="space-y-1.5">
+              <label
+                htmlFor="email"
+                className="block text-sm font-medium text-slate-700 dark:text-slate-300"
+              >
+                Email Address
+              </label>
+              <div className="relative">
+                <FiMail className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                <input
+                  type="email"
+                  required
+                  name="email"
+                  id="email"
+                  placeholder="you@example.com"
+                  className="input-field pl-10"
+                  value={signUpData.email}
+                  onChange={handleUserInput}
+                />
+              </div>
+            </div>
 
-          <div className="flex flex-col gap-1">
-            <label htmlFor="password" className="font-semibold">
-              Password
-            </label>
-            <input
-              type="password"
-              required
-              name="password"
-              id="password"
-              placeholder="Enter Password"
-              className="bg-transparent px-2 py-1 border"
-              value={signUpData.password}
-              onChange={handleUserInput}
-            />
+            <div className="space-y-1.5">
+              <label
+                htmlFor="password"
+                className="block text-sm font-medium text-slate-700 dark:text-slate-300"
+              >
+                Password
+              </label>
+              <div className="relative">
+                <FiLock className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                <input
+                  type={showPassword ? "text" : "password"}
+                  required
+                  name="password"
+                  id="password"
+                  placeholder="Minimum 8 characters"
+                  className="input-field pl-10 pr-10"
+                  value={signUpData.password}
+                  onChange={handleUserInput}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((s) => !s)}
+                  aria-label="Toggle password visibility"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                >
+                  {showPassword ? (
+                    <FiEyeOff className="h-4 w-4" />
+                  ) : (
+                    <FiEye className="h-4 w-4" />
+                  )}
+                </button>
+              </div>
+              {signUpData.password && (
+                <div className="space-y-1 pt-1">
+                  <div className="h-1.5 w-full rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                    <div
+                      className={`h-full ${passwordStrength.width} ${passwordStrength.color} transition-all duration-300`}
+                    />
+                  </div>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    Password strength: {passwordStrength.label}
+                  </p>
+                </div>
+              )}
+            </div>
 
             <button
               type="submit"
-              className="mt-2 bg-yellow-600 hover:bg-yellow-500 transition-all ease-in-out duration-200 font-semibold text-large cursor-pointer my-2 py-2"
+              disabled={loading}
+              className="btn-brand w-full py-3"
             >
-              Create Account
+              <FiUserPlus className="h-4 w-4" />
+              {loading ? "Creating account..." : "Create Account"}
             </button>
-            <p className="text-center">
-              Already have an account ? {" "}
-              <Link className=" link text-accent cursor-pointer" to="/login">
-                Login
+
+            <p className="text-center text-sm text-slate-600 dark:text-slate-400">
+              Already have an account?{" "}
+              <Link
+                className="font-semibold text-amber-600 dark:text-amber-400 hover:underline"
+                to="/login"
+              >
+                Sign in
               </Link>
             </p>
-          </div>
-        </form>
+          </form>
+        </div>
       </div>
     </HomeLayout>
   );

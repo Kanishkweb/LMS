@@ -1,28 +1,49 @@
+import { FiArrowLeft, FiCompass } from "react-icons/fi";
 import { useNavigate } from "react-router-dom";
+
+import HomeLayout from "../Layouts/HomeLayout";
 
 const NotFound = () => {
   const navigate = useNavigate();
+
   return (
-    <div className="h-screen w-full flex flex-col justify-center items-center bg-[#1A2238]">
-      <h1 className="text-9xl font-extrabold text-white tracking-widest">
-        404
-      </h1>
-      <div className="bg-black text-white px-2 text-sm rounded rotate-12 absolute">
-        Page not found ...
-      </div>
-      <button className="mt-5 ">
-        <a
-          className="relative inline-block text-sm font-medium text-[#FF6A3D] group active:text-yellow-500 focus:outline-none focus:ring"
-        >
-          <span
-            onClick={() => navigate(-1)}
-            className="relative block px-8 py-3 bg-[#1A2238] border border-current"
-          >
-            Go Back
+    <HomeLayout>
+      <div className="flex flex-1 items-center justify-center px-4 py-20">
+        <div className="surface-card max-w-md w-full p-8 text-center space-y-5">
+          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-500/15 text-amber-500">
+            <FiCompass className="h-7 w-7" />
           </span>
-        </a>
-      </button>
-    </div>
+          <div className="space-y-1.5">
+            <p className="font-mono text-xs font-semibold uppercase tracking-widest text-amber-500">
+              Error 404
+            </p>
+            <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-white">
+              Page Not Found
+            </h1>
+            <p className="text-sm text-slate-600 dark:text-slate-400">
+              The page you are looking for doesn&apos;t exist or has been moved.
+            </p>
+          </div>
+          <div className="flex justify-center gap-3 pt-2">
+            <button
+              type="button"
+              onClick={() => navigate(-1)}
+              className="btn-secondary-brand"
+            >
+              <FiArrowLeft className="h-4 w-4" />
+              Go Back
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate("/")}
+              className="btn-brand"
+            >
+              Back to Home
+            </button>
+          </div>
+        </div>
+      </div>
+    </HomeLayout>
   );
 };
 

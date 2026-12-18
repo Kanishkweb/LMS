@@ -19,11 +19,11 @@ const buySubscription = async (req, res, next) => {
     console.log(user);
 
     if (!user) {
-      return next(new AppError("Unauthorise user", 400));
+      return next(new AppError("Unauthorized user", 401));
     }
-    if (user.role === "admin") {
+    if (user.role === "ADMIN") {
       return next(
-        new AppError("Admin user cannot purchase a subcription", 400)
+        new AppError("Admin user cannot purchase a subscription", 400)
       );
     }
 
@@ -44,7 +44,7 @@ const buySubscription = async (req, res, next) => {
       subscription_id: subscription.id,
     });
   } catch (error) {
-    console.log(error);
+    return next(new AppError(error?.message || "Failed to create subscription", 500));
   }
 };
 
@@ -70,7 +70,7 @@ const verifySubcripion = async (req, res, next) => {
       .digest("hex");
 
     if (generatedSignature !== razorpay_signature) {
-      next(new AppError("Payment not verified please try again", 500));
+      return next(new AppError("Payment not verified, please try again", 400));
     }
 
     await Payment.create({
@@ -98,21 +98,29 @@ const cancelSubscription = async (req, res, next) => {
     const user = await User.findById(id);
 
     if (!user) {
-      return next(new AppError("Unauthorise user", 400));
+      return next(new AppError("Unauthorized user", 401));
     }
-    if (user.role === "admin") {
+    if (user.role === "ADMIN") {
       return next(
-        new AppError("Admin user cannot purchase a subcription", 400)
+        new AppError("Admin user cannot cancel a subscription", 400)
       );
     }
 
-    const subcriptionId = user.subscription.id;
+    const subscriptionId = user.subscription?.id;
+    if (!subscriptionId) {
+      return next(new AppError("No active subscription found", 400));
+    }
 
-    const subscription = await razorpay.subscriptions.cancel(subcriptionId);
+    const subscription = await razorpay.subscriptions.cancel(subscriptionId);
 
     user.subscription.status = subscription.status;
 
     await user.save();
+
+    res.status(200).json({
+      success: true,
+      message: "Subscription cancelled successfully",
+    });
   } catch (error) {
     return next(new AppError(error.message, 500));
   }

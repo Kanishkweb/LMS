@@ -17,6 +17,6 @@ router.route("/verify").post(isLoggedIn, verifySubcripion);
 
 router.route("/unsubscribe").post(isLoggedIn, cancelSubscription);
 
-router.route("/").get(isLoggedIn, allPayment);
+router.route("/").get(isLoggedIn, authorizedRoles("ADMIN"), allPayment);
 
 export default router;

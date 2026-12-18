@@ -1,93 +1,176 @@
-import { useEffect, useState } from "react";
-import { AiOutlineArrowLeft } from "react-icons/ai";
+import { useState } from "react";
+import { toast } from "react-hot-toast";
+import { FiArrowLeft, FiEye, FiEyeOff, FiKey, FiLock } from "react-icons/fi";
 import { useDispatch, useSelector } from "react-redux";
-import { Link } from "react-router-dom";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 import HomeLayout from "../../Layouts/HomeLayout";
 import { changePassword } from "../../Redux/Slices/authSlice";
 
 const ChangePassword = () => {
   const navigate = useNavigate();
-  const { _id } = useSelector((state) => state.auth.data);
-  console.log(`The id is : ${_id}`);
   const dispatch = useDispatch();
+  const { _id } = useSelector((state) => state.auth.data || {});
 
+  const [submitting, setSubmitting] = useState(false);
+  const [showPasswords, setShowPasswords] = useState(false);
   const [data, setData] = useState({
     oldPassword: "",
     newPassword: "",
-    _id,
+    confirmPassword: "",
   });
-
-  // For Input Fileds changing the value
 
   function handleInputChange(event) {
     const { name, value } = event.target;
-    setData({ ...data, [name]: value });
+    setData((prev) => ({ ...prev, [name]: value }));
   }
 
-  // Function for the Submission of the form
   const handleChangePassword = async (event) => {
     event.preventDefault();
-    await dispatch(changePassword(data));
-    navigate("/");
+
+    if (!data.oldPassword || !data.newPassword) {
+      toast.error("All fields are required");
+      return;
+    }
+
+    if (data.newPassword.length < 8) {
+      toast.error("New password must be at least 8 characters");
+      return;
+    }
+
+    if (data.newPassword !== data.confirmPassword) {
+      toast.error("New passwords do not match");
+      return;
+    }
+
+    setSubmitting(true);
+    const res = await dispatch(
+      changePassword({
+        oldPassword: data.oldPassword,
+        newPassword: data.newPassword,
+        _id,
+      })
+    );
+    setSubmitting(false);
+
+    if (res?.payload?.success) {
+      navigate("/user/profile");
+    }
   };
-  useEffect(() => {
-    console.log("Investigation start");
-  }, []);
 
   return (
     <HomeLayout>
-      <div className="flex items-center justify-center h-[100vh]">
+      <div className="mx-auto w-full max-w-md px-4 py-12 sm:px-6 space-y-6">
+        <Link
+          to="/user/profile"
+          className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-amber-500"
+        >
+          <FiArrowLeft className="h-4 w-4" />
+          Back to Profile
+        </Link>
+
         <form
           onSubmit={handleChangePassword}
-          className="flex flex-col justify-center gap-5 rounded-lg p-4 text-white w-80 h-[26rem] shadow-[0_0_10px_black]"
+          className="surface-card p-6 sm:p-8 space-y-5"
         >
-          <h1 className="text-center text-2xl font-bold">Change Password</h1>
-
-          <div className="flex flex-col gap-1">
-            <label className="text-lg font-semibold" htmlFor="oldPassword">
-              Old Password
-            </label>
-            <input
-              required
-              type="password"
-              name="oldPassword"
-              id="oldPassword"
-              placeholder="Enter your old password"
-              className="bg-transparent px-2 py-1 border"
-              value={data.oldPassword}
-              onChange={handleInputChange}
-            />
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-white">
+                Change Password
+              </h1>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                Update your account credentials securely
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowPasswords((s) => !s)}
+              className="text-xs font-medium text-slate-500 hover:text-amber-500 inline-flex items-center gap-1"
+            >
+              {showPasswords ? (
+                <>
+                  <FiEyeOff className="h-4 w-4" /> Hide
+                </>
+              ) : (
+                <>
+                  <FiEye className="h-4 w-4" /> Show
+                </>
+              )}
+            </button>
           </div>
 
-          <div className="flex flex-col gap-1">
-            <label className="text-lg font-semibold" htmlFor="newPassword">
+          <div className="space-y-1.5">
+            <label
+              className="block text-sm font-medium text-slate-700 dark:text-slate-300"
+              htmlFor="oldPassword"
+            >
+              Current Password
+            </label>
+            <div className="relative">
+              <FiLock className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+              <input
+                required
+                type={showPasswords ? "text" : "password"}
+                name="oldPassword"
+                id="oldPassword"
+                placeholder="Enter current password"
+                className="input-field pl-10"
+                value={data.oldPassword}
+                onChange={handleInputChange}
+              />
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <label
+              className="block text-sm font-medium text-slate-700 dark:text-slate-300"
+              htmlFor="newPassword"
+            >
               New Password
             </label>
-            <input
-              required
-              type="password"
-              name="newPassword"
-              id="newPassword"
-              placeholder="Enter your new password"
-              className="bg-transparent px-2 py-1 border"
-              value={data.newPassword}
-              onChange={handleInputChange}
-            />
+            <div className="relative">
+              <FiKey className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+              <input
+                required
+                type={showPasswords ? "text" : "password"}
+                name="newPassword"
+                id="newPassword"
+                placeholder="Minimum 8 characters"
+                className="input-field pl-10"
+                value={data.newPassword}
+                onChange={handleInputChange}
+              />
+            </div>
           </div>
 
-          <Link to={"/user/profile"}>
-            <p className="link text-accent cursor-pointer flex items-center justify-center w-full gap-2">
-              <AiOutlineArrowLeft /> Back to Profile
-            </p>
-          </Link>
+          <div className="space-y-1.5">
+            <label
+              className="block text-sm font-medium text-slate-700 dark:text-slate-300"
+              htmlFor="confirmPassword"
+            >
+              Confirm New Password
+            </label>
+            <div className="relative">
+              <FiKey className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+              <input
+                required
+                type={showPasswords ? "text" : "password"}
+                name="confirmPassword"
+                id="confirmPassword"
+                placeholder="Re-enter new password"
+                className="input-field pl-10"
+                value={data.confirmPassword}
+                onChange={handleInputChange}
+              />
+            </div>
+          </div>
 
           <button
-            className="w-full bg-yellow-600 hover:bg-yellow-500 transition-all ease-in-out duration-300 rounded-sm py-2 font-semibold text-lg cursor-pointer"
+            className="btn-brand w-full py-3"
+            disabled={submitting}
             type="submit"
           >
-            Change Password
+            {submitting ? "Updating..." : "Update Password"}
           </button>
         </form>
       </div>

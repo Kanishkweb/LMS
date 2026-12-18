@@ -1,37 +1,44 @@
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
-import { toast } from "react-hot-toast";
 
 import axiosInstance from "../../Helpers/axiosInstance";
 
 const initialState = {
   allUserCount: 0,
   subscribedUsersCount: 0,
+  loading: false,
 };
 
-export const getStatsData = createAsyncThunk("stats/get", async () => {
-  try {
-    const response = axiosInstance.get("miss/stats");
-    toast.promise(response, {
-      loading: "Getting the stats...",
-      success: (data) => {
-        return data?.data?.message;
-      },
-      error: "Failed to load data stats",
-    });
-    return (await response).data;
-  } catch (error) {
-    toast.error(error?.response?.data?.message);
+export const getStatsData = createAsyncThunk(
+  "stats/get",
+  async (_, { rejectWithValue }) => {
+    try {
+      const response = await axiosInstance.get("miss/stats");
+      return response.data;
+    } catch (error) {
+      return rejectWithValue(
+        error?.response?.data?.message || "Failed to load user stats"
+      );
+    }
   }
-});
+);
 
 const statSlice = createSlice({
-  name: "state",
-  initialState: initialState,
+  name: "stats",
+  initialState,
+  reducers: {},
   extraReducers: (builder) => {
-    builder.addCase(getStatsData.fulfilled, (state, action) => {
-      state.allUserCount = action?.payload.allUserCount;
-      state.subscribedUsersCount = action?.payload?.subscribedUsersCount;
-    });
+    builder
+      .addCase(getStatsData.pending, (state) => {
+        state.loading = true;
+      })
+      .addCase(getStatsData.fulfilled, (state, action) => {
+        state.loading = false;
+        state.allUserCount = action?.payload?.allUserCount ?? 0;
+        state.subscribedUsersCount = action?.payload?.subscribedUsersCount ?? 0;
+      })
+      .addCase(getStatsData.rejected, (state) => {
+        state.loading = false;
+      });
   },
 });
 

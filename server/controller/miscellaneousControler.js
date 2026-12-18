@@ -71,6 +71,6 @@ export const userStats = async (req, res, next) => {
       subscribedUsersCount,
     });
   } catch (error) {
-    console.log(error?.message);
+    return next(new AppError(error?.message || "Failed to fetch stats", 500));
   }
 };

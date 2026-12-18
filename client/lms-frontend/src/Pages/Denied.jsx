@@ -1,29 +1,50 @@
+import { FiArrowLeft, FiShieldOff } from "react-icons/fi";
 import { useNavigate } from "react-router-dom";
+
+import HomeLayout from "../Layouts/HomeLayout";
 
 const Denied = () => {
   const navigate = useNavigate();
 
   return (
-    <main className="h-screen w-full flex flex-col justify-center items-center bg-[#1A2238]">
-      <h1 className="text-9xl font-extrabold text-white tracking-widest">
-        403
-      </h1>
-      <div className="bg-black text-white px-2 text-sm rounded rotate-12 absolute">
-        Access Denied
-      </div>
-      <button className="mt-5">
-        <a className="relative inline-block text-sm font-medium text-[#FF6A3D] group active:text-yellow-500 focus:outline-none focus:ring">
-          <span className="absolute inset-0 transition-transform translate-x-0.5 translate-y-0.5 bg-[#FF6A3D] group-hover:translate-y-0 group-hover:translate-x-0" />
-
-          <span
-            onClick={() => navigate(-1)}
-            className="relative block px-8 py-3 bg-[#1A2238] border border-current"
-          >
-            Go Back
+    <HomeLayout>
+      <div className="flex flex-1 items-center justify-center px-4 py-20">
+        <div className="surface-card max-w-md w-full p-8 text-center space-y-5">
+          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-500/15 text-rose-500">
+            <FiShieldOff className="h-7 w-7" />
           </span>
-        </a>
-      </button>
-    </main>
+          <div className="space-y-1.5">
+            <p className="font-mono text-xs font-semibold uppercase tracking-widest text-rose-500">
+              Error 403
+            </p>
+            <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-white">
+              Access Denied
+            </h1>
+            <p className="text-sm text-slate-600 dark:text-slate-400">
+              You don&apos;t have permission to view this page. Contact an
+              administrator if you think this is a mistake.
+            </p>
+          </div>
+          <div className="flex justify-center gap-3 pt-2">
+            <button
+              type="button"
+              onClick={() => navigate(-1)}
+              className="btn-secondary-brand"
+            >
+              <FiArrowLeft className="h-4 w-4" />
+              Go Back
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate("/")}
+              className="btn-brand"
+            >
+              Go Home
+            </button>
+          </div>
+        </div>
+      </div>
+    </HomeLayout>
   );
 };
 

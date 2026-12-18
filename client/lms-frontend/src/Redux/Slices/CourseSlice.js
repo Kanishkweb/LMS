@@ -5,83 +5,124 @@ import axiosInstance from "../../Helpers/axiosInstance";
 
 const initialState = {
   courseData: [],
+  loading: false,
+  error: null,
 };
 
-export const getAllCourses = createAsyncThunk("/course/get", async () => {
-  try {
-    const response = axiosInstance.get("/courses");
-    toast.promise(response, {
-      loading: "Loading course data...",
-      success: "Courses loaded successfully",
-      error: "Failed to get the courses",
-    });
-
-    return (await response).data.courses;
-  } catch (error) {
-    toast.error(error?.response?.data?.message);
-  }
-});
-
-export const createNewCourse = createAsyncThunk(
-  "/course/create",
-  async (data) => {
+export const getAllCourses = createAsyncThunk(
+  "course/getAll",
+  async (_, { rejectWithValue }) => {
     try {
-      let formData = new FormData();
-      formData.append("title", data?.title);
-      formData.append("description", data?.description);
-      formData.append("category", data?.category);
-      formData.append("createdBy", data?.createdBy);
-      formData.append("thumbnail", data?.thumbnail);
-
-      const response = axiosInstance.post(`/courses`, formData);
-      toast.promise(response, {
-        loading: "Creating new Course",
-        success: "Course created successfully",
-        error: "Failed to create course",
-      });
-
-      return (await response).data;
+      const response = await axiosInstance.get("/courses");
+      return response.data.courses || [];
     } catch (error) {
-      toast.error(error?.response?.data?.message);
+      const message =
+        error?.response?.data?.message || "Failed to load courses";
+      return rejectWithValue(message);
     }
   }
 );
 
-export const updateCourse = createAsyncThunk("/course/update", async (data) => {
-  try {
-    console.log(data);
-    const response = await axiosInstance.put(`/courses/${data[0]}`, data[1]);
-    console.log(response);
-    return (await response).data;
-  } catch (error) {
-    console.log(error);
-    toast.error(error?.response?.data?.message);
-  }
-});
+export const createNewCourse = createAsyncThunk(
+  "course/create",
+  async (data, { rejectWithValue }) => {
+    try {
+      const formData = new FormData();
+      formData.append("title", data?.title);
+      formData.append("description", data?.description);
+      formData.append("category", data?.category);
+      formData.append("createdBy", data?.createdBy);
+      if (data?.thumbnail) {
+        formData.append("thumbnail", data.thumbnail);
+      }
 
-export const deleteCourse = createAsyncThunk("/course/delete", async (id) => {
-  try {
-    const response = axiosInstance.delete(`/courses/${id}`);
-    toast.promise(response, {
-      loading: "deleting course ...",
-      success: "Course deleted successfully",
-      error: "Failed to delete the course",
-    });
-  } catch (error) {
-    toast.error(error?.response?.data?.message);
+      const promise = axiosInstance.post("/courses", formData);
+      toast.promise(promise, {
+        loading: "Creating new course...",
+        success: (res) => res?.data?.message || "Course created successfully",
+        error: (err) =>
+          err?.response?.data?.message || "Failed to create course",
+      });
+
+      const response = await promise;
+      return response.data;
+    } catch (error) {
+      return rejectWithValue(
+        error?.response?.data?.message || "Failed to create course"
+      );
+    }
   }
-});
+);
+
+export const updateCourse = createAsyncThunk(
+  "course/update",
+  async ([courseId, formData], { rejectWithValue }) => {
+    try {
+      const promise = axiosInstance.put(`/courses/${courseId}`, formData);
+      toast.promise(promise, {
+        loading: "Updating course...",
+        success: (res) => res?.data?.message || "Course updated successfully",
+        error: (err) =>
+          err?.response?.data?.message || "Failed to update course",
+      });
+      const response = await promise;
+      return response.data;
+    } catch (error) {
+      return rejectWithValue(
+        error?.response?.data?.message || "Failed to update course"
+      );
+    }
+  }
+);
+
+export const deleteCourse = createAsyncThunk(
+  "course/delete",
+  async (id, { rejectWithValue }) => {
+    try {
+      const promise = axiosInstance.delete(`/courses/${id}`);
+      toast.promise(promise, {
+        loading: "Deleting course...",
+        success: (res) => res?.data?.message || "Course deleted successfully",
+        error: (err) =>
+          err?.response?.data?.message || "Failed to delete course",
+      });
+      const response = await promise;
+      return { ...response.data, deletedId: id };
+    } catch (error) {
+      return rejectWithValue(
+        error?.response?.data?.message || "Failed to delete course"
+      );
+    }
+  }
+);
 
 const courseSlice = createSlice({
   name: "courses",
   initialState,
   reducers: {},
   extraReducers: (builder) => {
-    builder.addCase(getAllCourses.fulfilled, (state, action) => {
-      if (action.payload) {
-        state.courseData = [...action.payload];
-      }
-    });
+    builder
+      .addCase(getAllCourses.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(getAllCourses.fulfilled, (state, action) => {
+        state.loading = false;
+        state.courseData = Array.isArray(action.payload)
+          ? [...action.payload]
+          : [];
+      })
+      .addCase(getAllCourses.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload || "Could not fetch courses";
+      })
+      .addCase(deleteCourse.fulfilled, (state, action) => {
+        if (action.payload?.deletedId) {
+          state.courseData = state.courseData.filter(
+            (c) => c._id !== action.payload.deletedId
+          );
+        }
+      });
   },
 });
 

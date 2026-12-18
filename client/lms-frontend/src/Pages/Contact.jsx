@@ -1,120 +1,197 @@
 import { useState } from "react";
 import { toast } from "react-hot-toast";
+import { FiClock, FiMail, FiMapPin, FiSend } from "react-icons/fi";
 
 import axiosInstance from "../Helpers/axiosInstance";
 import HomeLayout from "../Layouts/HomeLayout";
 
 const Contact = () => {
+  const [submitting, setSubmitting] = useState(false);
   const [userInput, setUserInput] = useState({
     name: "",
     email: "",
     message: "",
   });
 
-  // function to handle the input change
   const handleInputChange = (event) => {
     const { name, value } = event.target;
-    setUserInput({ ...userInput, [name]: value });
+    setUserInput((prev) => ({ ...prev, [name]: value }));
   };
 
-  // function to send form data to backend
   const handleFormSubmit = async (event) => {
     event.preventDefault();
-    // check for empty fields
-    if (!userInput.email || !userInput.name || !userInput.message) {
+
+    if (!userInput.name.trim() || !userInput.email.trim() || !userInput.message.trim()) {
       toast.error("All fields are mandatory");
       return;
     }
 
-    // email validation using regex
-    if (
-      !userInput.email.match(/^\w+([\.-]?\w+)*@\w+([\.-]?\w+)*(\.\w{2,3})+$/)
-    ) {
-      toast.error("Invalid email id");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(userInput.email)) {
+      toast.error("Please enter a valid email address");
       return;
     }
 
+    setSubmitting(true);
     try {
-      const res = axiosInstance.post("/miss/contact", { ...userInput });
-      toast.promise(res, {
-        loading: "Submitting your message...",
-        success: "Form submitted successfully",
-        error: "Failed to submit the form",
+      const promise = axiosInstance.post("/miss/contact", { ...userInput });
+      toast.promise(promise, {
+        loading: "Sending your message...",
+        success: (res) => res?.data?.message || "Message sent successfully",
+        error: (err) =>
+          err?.response?.data?.message || "Failed to send message",
       });
-      const response = await res;
-
-      // clearing the input fields after successfull submission of form
+      const response = await promise;
       if (response?.data?.success) {
-        setUserInput({
-          name: "",
-          email: "",
-          message: "",
-        });
+        setUserInput({ name: "", email: "", message: "" });
       }
-    } catch (error) {
-      toast.error("Operation failed...");
+    } catch {
+      // handled by toast.promise
+    } finally {
+      setSubmitting(false);
     }
   };
 
   return (
     <HomeLayout>
-      <div className="flex items-center justify-center h-[100vh]">
-        <form
-          onSubmit={handleFormSubmit}
-          className="flex flex-col items-center justify-center gap-2 p-5 rounded-md text-white shadow-[0_0_10px_black] w-[22rem]"
-        >
-          <h1 className="text-3xl font-semibold">Contact Form</h1>
-          <div className="flex flex-col w-full gap-1">
-            <label className="text-xl font-semibold" htmlFor="name">
-              Name
-            </label>
-            <input
-              className="bg-transparent border px-2 py-1 rounded-sm"
-              id="name"
-              type="text"
-              name="name"
-              placeholder="Enter your name"
-              value={userInput.name}
-              onChange={handleInputChange}
-            />
+      <div className="mx-auto w-full max-w-6xl px-4 py-14 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 items-start">
+          {/* Contact Info */}
+          <div className="lg:col-span-5 space-y-6">
+            <div className="space-y-3">
+              <span className="inline-flex items-center rounded-full border border-amber-500/30 bg-amber-500/10 px-3.5 py-1 text-xs font-semibold text-amber-600 dark:text-amber-400">
+                Contact Support
+              </span>
+              <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white">
+                We&apos;d love to hear from you
+              </h1>
+              <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400 leading-relaxed">
+                Have questions about a course, subscription billing, or becoming
+                an instructor? Drop us a message and our team will respond
+                shortly.
+              </p>
+            </div>
+
+            <div className="space-y-4">
+              <div className="surface-card p-4 flex items-start gap-3.5">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-500">
+                  <FiMail className="h-5 w-5" />
+                </span>
+                <div>
+                  <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                    Email Support
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    support@coursify.dev
+                  </p>
+                </div>
+              </div>
+
+              <div className="surface-card p-4 flex items-start gap-3.5">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-500">
+                  <FiClock className="h-5 w-5" />
+                </span>
+                <div>
+                  <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                    Response Time
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    Usually within 24 hours on business days
+                  </p>
+                </div>
+              </div>
+
+              <div className="surface-card p-4 flex items-start gap-3.5">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-500">
+                  <FiMapPin className="h-5 w-5" />
+                </span>
+                <div>
+                  <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                    Location
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    Remote-first Education Platform
+                  </p>
+                </div>
+              </div>
+            </div>
           </div>
 
-          <div className="flex flex-col w-full gap-1">
-            <label className="text-xl font-semibold" htmlFor="email">
-              Email
-            </label>
-            <input
-              className="bg-transparent border px-2 py-1 rounded-sm"
-              id="email"
-              type="email"
-              name="email"
-              placeholder="Enter the email"
-              value={userInput.email}
-              onChange={handleInputChange}
-            />
-          </div>
+          {/* Contact Form */}
+          <div className="lg:col-span-7">
+            <form
+              noValidate
+              onSubmit={handleFormSubmit}
+              className="surface-card p-6 sm:p-8 space-y-5"
+            >
+              <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">
+                Send us a message
+              </h2>
 
-          <div className="flex flex-col w-full gap-1">
-            <label className="text-xl font-semibold" htmlFor="message">
-              Message
-            </label>
-            <textarea
-              className="bg-transparent border px-2 py-1 rounded-sm resize-none h-40"
-              name="message"
-              id="message"
-              placeholder="Enter your message"
-              value={userInput.message}
-              onChange={handleInputChange}
-            ></textarea>
-          </div>
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="name"
+                  className="block text-sm font-medium text-slate-700 dark:text-slate-300"
+                >
+                  Full Name
+                </label>
+                <input
+                  id="name"
+                  name="name"
+                  type="text"
+                  placeholder="Jane Doe"
+                  className="input-field"
+                  value={userInput.name}
+                  onChange={handleInputChange}
+                />
+              </div>
 
-          <button
-            className="w-full bg-yellow-600 hover:bg-yellow-500 transition-all ease-in-out duration-300 rounded-sm py-2 font-semibold text-lg cursor-pointer"
-            type="submit"
-          >
-            Submit
-          </button>
-        </form>
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="email"
+                  className="block text-sm font-medium text-slate-700 dark:text-slate-300"
+                >
+                  Email Address
+                </label>
+                <input
+                  id="email"
+                  name="email"
+                  type="email"
+                  placeholder="you@example.com"
+                  className="input-field"
+                  value={userInput.email}
+                  onChange={handleInputChange}
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="message"
+                  className="block text-sm font-medium text-slate-700 dark:text-slate-300"
+                >
+                  Message
+                </label>
+                <textarea
+                  id="message"
+                  name="message"
+                  rows={5}
+                  placeholder="Tell us how we can help..."
+                  className="input-field resize-none"
+                  value={userInput.message}
+                  onChange={handleInputChange}
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={submitting}
+                className="btn-brand w-full py-3"
+              >
+                <FiSend className="h-4 w-4" />
+                {submitting ? "Sending..." : "Send Message"}
+              </button>
+            </form>
+          </div>
+        </div>
       </div>
     </HomeLayout>
   );
