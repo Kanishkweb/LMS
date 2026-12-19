@@ -102,7 +102,10 @@ export const issueCertificate = async (req, res, next) => {
 export const verifyCertificate = async (req, res, next) => {
   try {
     const { certificateId } = req.params;
-    const certificate = await Certificate.findOne({ certificateId }).lean();
+    const normalizedId = String(certificateId || "").trim().toUpperCase();
+    const certificate = await Certificate.findOne({
+      certificateId: normalizedId,
+    }).lean();
 
     if (!certificate) {
       return next(new AppError("Certificate not found or invalid ID", 404));

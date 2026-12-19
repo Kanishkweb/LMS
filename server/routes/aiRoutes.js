@@ -3,6 +3,7 @@ import { Router } from "express";
 import {
   askTimestampDoubt,
   runLectureAIPipeline,
+  searchLectureContent,
   startViva,
   submitAdaptiveQuiz,
   submitRemediationQuiz,
@@ -18,6 +19,7 @@ router.post(
   authorizedRoles("ADMIN"),
   runLectureAIPipeline
 );
+router.post("/search", searchLectureContent);
 router.post("/doubt", isLoggedIn, askTimestampDoubt);
 router.post("/quiz/submit", isLoggedIn, submitAdaptiveQuiz);
 router.post("/quiz/remediation", isLoggedIn, submitRemediationQuiz);

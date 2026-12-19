@@ -80,7 +80,7 @@ const CreateCourse = () => {
       <div className="mx-auto w-full max-w-4xl px-4 py-12 sm:px-6 lg:px-8 space-y-6">
         <Link
           to="/admin/dashboard"
-          className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-amber-500"
+          className="inline-flex items-center gap-2 text-sm font-medium text-zinc-600 dark:text-zinc-400 hover:text-lime-700 dark:hover:text-[#C6FF3D]"
         >
           <FiArrowLeft className="h-4 w-4" />
           Back to Admin Dashboard
@@ -91,10 +91,10 @@ const CreateCourse = () => {
           className="surface-card p-6 sm:p-8 space-y-6"
         >
           <div className="space-y-1">
-            <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-white">
+            <h1 className="font-display text-2xl font-bold text-zinc-950 dark:text-white">
               Create New Course
             </h1>
-            <p className="text-sm text-slate-600 dark:text-slate-400">
+            <p className="text-sm text-zinc-600 dark:text-zinc-400">
               Publish a new course to the catalog. You can upload video lectures
               immediately afterward.
             </p>
@@ -104,12 +104,12 @@ const CreateCourse = () => {
             {/* Thumbnail + Title */}
             <div className="space-y-5">
               <div className="space-y-1.5">
-                <span className="block text-sm font-medium text-slate-700 dark:text-slate-300">
+                <span className="block text-sm font-medium text-zinc-700 dark:text-zinc-300">
                   Course Thumbnail
                 </span>
                 <label
                   htmlFor="image_uploads"
-                  className="group relative flex aspect-video w-full cursor-pointer items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 hover:border-amber-500 transition-colors"
+                  className="group relative flex aspect-video w-full cursor-pointer items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-slate-300 dark:border-white/[0.12] bg-[#F5F4EF] dark:bg-zinc-900/50 hover:border-[#C6FF3D] transition-colors"
                 >
                   {userInput.previewImage ? (
                     <img
@@ -118,7 +118,7 @@ const CreateCourse = () => {
                       alt="Course thumbnail preview"
                     />
                   ) : (
-                    <div className="flex flex-col items-center gap-2 p-4 text-center text-slate-500 dark:text-slate-400 group-hover:text-amber-500">
+                    <div className="flex flex-col items-center gap-2 p-4 text-center text-zinc-500 dark:text-zinc-400 group-hover:text-lime-700 dark:group-hover:text-[#C6FF3D]">
                       <FiImage className="h-8 w-8" />
                       <span className="text-xs font-semibold">
                         Click to upload thumbnail (.jpg, .png, .webp)
@@ -138,7 +138,7 @@ const CreateCourse = () => {
 
               <div className="space-y-1.5">
                 <label
-                  className="block text-sm font-medium text-slate-700 dark:text-slate-300"
+                  className="block text-sm font-medium text-zinc-700 dark:text-zinc-300"
                   htmlFor="title"
                 >
                   Course Title
@@ -160,7 +160,7 @@ const CreateCourse = () => {
             <div className="space-y-5">
               <div className="space-y-1.5">
                 <label
-                  className="block text-sm font-medium text-slate-700 dark:text-slate-300"
+                  className="block text-sm font-medium text-zinc-700 dark:text-zinc-300"
                   htmlFor="createdBy"
                 >
                   Instructor Name
@@ -179,7 +179,7 @@ const CreateCourse = () => {
 
               <div className="space-y-1.5">
                 <label
-                  className="block text-sm font-medium text-slate-700 dark:text-slate-300"
+                  className="block text-sm font-medium text-zinc-700 dark:text-zinc-300"
                   htmlFor="category"
                 >
                   Category
@@ -206,7 +206,7 @@ const CreateCourse = () => {
 
               <div className="space-y-1.5">
                 <label
-                  className="block text-sm font-medium text-slate-700 dark:text-slate-300"
+                  className="block text-sm font-medium text-zinc-700 dark:text-zinc-300"
                   htmlFor="price"
                 >
                   Single-Course Price (₹)
@@ -225,7 +225,7 @@ const CreateCourse = () => {
 
               <div className="space-y-1.5">
                 <label
-                  className="block text-sm font-medium text-slate-700 dark:text-slate-300"
+                  className="block text-sm font-medium text-zinc-700 dark:text-zinc-300"
                   htmlFor="description"
                 >
                   Course Description
@@ -244,7 +244,7 @@ const CreateCourse = () => {
             </div>
           </div>
 
-          <div className="flex justify-end gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+          <div className="flex justify-end gap-3 pt-2 border-t border-zinc-100 dark:border-white/[0.08]">
             <Link to="/admin/dashboard" className="btn-secondary-brand">
               Cancel
             </Link>

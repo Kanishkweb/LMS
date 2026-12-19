@@ -41,8 +41,8 @@ const EditProfile = () => {
       return;
     }
 
-    if (data.fullName.trim().length < 5) {
-      toast.error("Full name must be at least 5 characters");
+    if (data.fullName.trim().length < 3) {
+      toast.error("Full name must be at least 3 characters");
       return;
     }
 
@@ -66,7 +66,7 @@ const EditProfile = () => {
       <div className="mx-auto w-full max-w-md px-4 py-12 sm:px-6 space-y-6">
         <Link
           to="/user/profile"
-          className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-amber-500"
+          className="inline-flex items-center gap-2 text-sm font-medium text-zinc-600 dark:text-zinc-400 hover:text-lime-700 dark:hover:text-[#C6FF3D]"
         >
           <FiArrowLeft className="h-4 w-4" />
           Back to Profile
@@ -77,10 +77,10 @@ const EditProfile = () => {
           className="surface-card p-6 sm:p-8 space-y-6"
         >
           <div className="text-center space-y-1">
-            <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-white">
+            <h1 className="font-display text-2xl font-bold text-zinc-950 dark:text-white">
               Edit Profile
             </h1>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">
               Update your display name or profile photo
             </p>
           </div>
@@ -92,20 +92,20 @@ const EditProfile = () => {
             >
               {previewImage ? (
                 <img
-                  className="h-28 w-28 rounded-full object-cover ring-2 ring-amber-500/60"
+                  className="h-28 w-28 rounded-full object-cover ring-2 ring-[#C6FF3D]/70"
                   src={previewImage}
                   alt="Profile preview"
                 />
               ) : (
-                <div className="flex h-28 w-28 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-900 text-slate-400">
+                <div className="flex h-28 w-28 items-center justify-center rounded-full bg-zinc-100 dark:bg-zinc-900 text-zinc-400">
                   <FiUser className="h-10 w-10" />
                 </div>
               )}
-              <span className="absolute bottom-0 right-0 flex h-8 w-8 items-center justify-center rounded-full bg-amber-500 text-slate-950 shadow-md">
+              <span className="absolute bottom-0 right-0 flex h-8 w-8 items-center justify-center rounded-full bg-[#C6FF3D] text-[#070709] shadow-md">
                 <FiCamera className="h-4 w-4" />
               </span>
             </label>
-            <span className="text-xs text-slate-500 dark:text-slate-400">
+            <span className="text-xs text-zinc-500 dark:text-zinc-400">
               Click photo to replace
             </span>
             <input
@@ -120,7 +120,7 @@ const EditProfile = () => {
 
           <div className="space-y-1.5">
             <label
-              className="block text-sm font-medium text-slate-700 dark:text-slate-300"
+              className="block text-sm font-medium text-zinc-700 dark:text-zinc-300"
               htmlFor="fullName"
             >
               Full Name

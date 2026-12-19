@@ -60,8 +60,8 @@ const SignUp = () => {
       return;
     }
 
-    if (signUpData.fullName.trim().length < 5) {
-      toast.error("Full name must be at least 5 characters");
+    if (signUpData.fullName.trim().length < 3) {
+      toast.error("Full name must be at least 3 characters");
       return;
     }
 
@@ -113,7 +113,7 @@ const SignUp = () => {
     if (/\d/.test(p)) score++;
     if (/[@$!%*#?&]/.test(p)) score++;
     if (score <= 1) return { label: "Weak", width: "w-1/4", color: "bg-rose-500" };
-    if (score === 2) return { label: "Fair", width: "w-2/4", color: "bg-amber-500" };
+    if (score === 2) return { label: "Fair", width: "w-2/4", color: "bg-[#C6FF3D]" };
     if (score === 3) return { label: "Good", width: "w-3/4", color: "bg-sky-500" };
     return { label: "Strong", width: "w-full", color: "bg-emerald-500" };
   })();
@@ -123,10 +123,10 @@ const SignUp = () => {
       <div className="flex flex-1 items-center justify-center px-4 py-12 sm:px-6">
         <div className="w-full max-w-md space-y-6">
           <div className="text-center space-y-2">
-            <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
+            <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-zinc-950 dark:text-white">
               Create your account
             </h1>
-            <p className="text-sm text-slate-600 dark:text-slate-400">
+            <p className="text-sm text-zinc-600 dark:text-zinc-400">
               Start exploring courses and track your learning progress
             </p>
           </div>
@@ -146,18 +146,18 @@ const SignUp = () => {
                   <img
                     src={previewImage}
                     alt="Avatar preview"
-                    className="h-24 w-24 rounded-full object-cover ring-2 ring-amber-500/60"
+                    className="h-24 w-24 rounded-full object-cover ring-2 ring-[#C6FF3D]/70"
                   />
                 ) : (
-                  <div className="flex h-24 w-24 items-center justify-center rounded-full border-2 border-dashed border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-900 text-slate-400 group-hover:border-amber-500 group-hover:text-amber-500 transition-colors">
+                  <div className="flex h-24 w-24 items-center justify-center rounded-full border-2 border-dashed border-slate-300 dark:border-white/[0.12] bg-slate-100 dark:bg-zinc-900 text-zinc-400 group-hover:border-[#C6FF3D] group-hover:text-lime-700 dark:group-hover:text-[#C6FF3D] transition-colors">
                     <FiUser className="h-9 w-9" />
                   </div>
                 )}
-                <span className="absolute bottom-0 right-0 flex h-8 w-8 items-center justify-center rounded-full bg-amber-500 text-slate-950 shadow-md">
+                <span className="absolute bottom-0 right-0 flex h-8 w-8 items-center justify-center rounded-full bg-[#C6FF3D] text-slate-950 shadow-md">
                   <FiCamera className="h-4 w-4" />
                 </span>
               </label>
-              <span className="text-xs text-slate-500 dark:text-slate-400">
+              <span className="text-xs text-zinc-500 dark:text-zinc-400">
                 Upload profile photo (optional)
               </span>
               <input
@@ -173,12 +173,12 @@ const SignUp = () => {
             <div className="space-y-1.5">
               <label
                 htmlFor="fullName"
-                className="block text-sm font-medium text-slate-700 dark:text-slate-300"
+                className="block text-sm font-medium text-zinc-700 dark:text-zinc-300"
               >
                 Full Name
               </label>
               <div className="relative">
-                <FiUser className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                <FiUser className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
                 <input
                   type="text"
                   required
@@ -195,12 +195,12 @@ const SignUp = () => {
             <div className="space-y-1.5">
               <label
                 htmlFor="email"
-                className="block text-sm font-medium text-slate-700 dark:text-slate-300"
+                className="block text-sm font-medium text-zinc-700 dark:text-zinc-300"
               >
                 Email Address
               </label>
               <div className="relative">
-                <FiMail className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                <FiMail className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
                 <input
                   type="email"
                   required
@@ -217,12 +217,12 @@ const SignUp = () => {
             <div className="space-y-1.5">
               <label
                 htmlFor="password"
-                className="block text-sm font-medium text-slate-700 dark:text-slate-300"
+                className="block text-sm font-medium text-zinc-700 dark:text-zinc-300"
               >
                 Password
               </label>
               <div className="relative">
-                <FiLock className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                <FiLock className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
                 <input
                   type={showPassword ? "text" : "password"}
                   required
@@ -237,7 +237,7 @@ const SignUp = () => {
                   type="button"
                   onClick={() => setShowPassword((s) => !s)}
                   aria-label="Toggle password visibility"
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200"
                 >
                   {showPassword ? (
                     <FiEyeOff className="h-4 w-4" />
@@ -248,12 +248,12 @@ const SignUp = () => {
               </div>
               {signUpData.password && (
                 <div className="space-y-1 pt-1">
-                  <div className="h-1.5 w-full rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                  <div className="h-1.5 w-full rounded-full bg-slate-200 dark:bg-zinc-800 overflow-hidden">
                     <div
                       className={`h-full ${passwordStrength.width} ${passwordStrength.color} transition-all duration-300`}
                     />
                   </div>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
                     Password strength: {passwordStrength.label}
                   </p>
                 </div>
@@ -263,7 +263,7 @@ const SignUp = () => {
             <div className="space-y-1.5">
               <label
                 htmlFor="referralCode"
-                className="block text-sm font-medium text-slate-700 dark:text-slate-300"
+                className="block text-sm font-medium text-zinc-700 dark:text-zinc-300"
               >
                 Referral Code (optional — get ₹100 credit)
               </label>
@@ -288,19 +288,19 @@ const SignUp = () => {
             </button>
 
             <div className="relative flex items-center py-1">
-              <div className="flex-grow border-t border-slate-200 dark:border-slate-800" />
-              <span className="mx-3 shrink text-xs font-medium uppercase tracking-wider text-slate-400">
+              <div className="flex-grow border-t border-zinc-200 dark:border-white/[0.08]" />
+              <span className="mx-3 shrink text-xs font-medium uppercase tracking-wider text-zinc-400">
                 or
               </span>
-              <div className="flex-grow border-t border-slate-200 dark:border-slate-800" />
+              <div className="flex-grow border-t border-zinc-200 dark:border-white/[0.08]" />
             </div>
 
             <GoogleAuthButton referralCode={signUpData.referralCode} />
 
-            <p className="text-center text-sm text-slate-600 dark:text-slate-400">
+            <p className="text-center text-sm text-zinc-600 dark:text-zinc-400">
               Already have an account?{" "}
               <Link
-                className="font-semibold text-amber-600 dark:text-amber-400 hover:underline"
+                className="font-semibold text-lime-700 dark:text-[#C6FF3D] hover:underline"
                 to="/login"
               >
                 Sign in

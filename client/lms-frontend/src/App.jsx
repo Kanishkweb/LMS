@@ -1,8 +1,8 @@
 import "./App.css";
 
-import { Toaster } from "react-hot-toast";
 import { Route, Routes } from "react-router-dom";
 
+import AppToaster from "./components/AppToaster";
 import NotRequireAuth from "./components/Auth/NotRequireAuth";
 import RequireAuth from "./components/Auth/RequireAuth";
 import AboutUs from "./Pages/AboutUs";
@@ -77,18 +77,9 @@ function App() {
         <Route path="*" element={<NotFound />} />
       </Routes>
 
-      <Toaster
-        position="top-right"
-        toastOptions={{
-          duration: 3500,
-          style: {
-            borderRadius: "12px",
-            background: "#101622",
-            color: "#f8fafc",
-            border: "1px solid rgba(148, 163, 184, 0.2)",
-          },
-        }}
-      />
+      <div className="print-hide">
+        <AppToaster />
+      </div>
     </>
   );
 }

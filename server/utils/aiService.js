@@ -30,6 +30,117 @@ export function buildVttFromTranscript(transcript = []) {
   return lines.join("\n");
 }
 
+function shuffleQuizOptions(quiz = []) {
+  return quiz.map((q, qIdx) => {
+    if (!Array.isArray(q.options) || q.options.length < 2) return q;
+    const correctText = q.options[q.correctIndex] ?? q.options[0];
+    const rotated = q.options.map((text, idx) => ({ text, idx }));
+    // Deterministic pseudo-random rotation based on question text + index
+    const seed =
+      (q.question || "").length + qIdx * 3 + (q.concept || "").length;
+    for (let i = rotated.length - 1; i > 0; i--) {
+      const j = (seed + i * 7) % (i + 1);
+      [rotated[i], rotated[j]] = [rotated[j], rotated[i]];
+    }
+    const newCorrectIndex = rotated.findIndex((o) => o.text === correctText);
+    return {
+      ...q,
+      options: rotated.map((o) => o.text),
+      correctIndex: newCorrectIndex >= 0 ? newCorrectIndex : 0,
+    };
+  });
+}
+
+function extractSentences(text = "") {
+  return String(text)
+    .replace(/\r/g, " ")
+    .split(/(?<=[.!?])\s+|\n+/)
+    .map((s) => s.trim())
+    .filter((s) => s.length > 10);
+}
+
+export function searchTranscriptMoments({
+  transcript = [],
+  chapters = [],
+  notesMarkdown = "",
+  description = "",
+  query = "",
+}) {
+  const cleaned = String(query || "").trim().toLowerCase();
+  if (!cleaned) return [];
+
+  const tokens = cleaned.split(/\s+/).filter((t) => t.length >= 2);
+  const results = [];
+
+  // 1. Search transcript segments (exact phrase ranks highest)
+  transcript.forEach((seg) => {
+    const textLower = String(seg.text || "").toLowerCase();
+    let score = 0;
+    if (textLower.includes(cleaned)) score += 10;
+    tokens.forEach((tok) => {
+      if (textLower.includes(tok)) score += 2;
+    });
+    if (score > 0) {
+      results.push({
+        source: "transcript",
+        timeSeconds: seg.startSeconds,
+        timestampFormatted: formatReadableTime(seg.startSeconds),
+        text: seg.text,
+        score,
+      });
+    }
+  });
+
+  // 2. Search chapters
+  chapters.forEach((ch) => {
+    const titleLower = String(ch.title || "").toLowerCase();
+    let score = 0;
+    if (titleLower.includes(cleaned)) score += 9;
+    tokens.forEach((tok) => {
+      if (titleLower.includes(tok)) score += 2;
+    });
+    if (score > 0) {
+      results.push({
+        source: "chapter",
+        timeSeconds: ch.timeSeconds,
+        timestampFormatted: formatReadableTime(ch.timeSeconds),
+        text: `Chapter: ${ch.title}`,
+        score,
+      });
+    }
+  });
+
+  // 3. Search study notes & syllabus description if few hits
+  const extraLines = [
+    ...extractSentences(notesMarkdown.replace(/[#*`_\[\]]/g, "")),
+    ...extractSentences(description),
+  ];
+  extraLines.forEach((line) => {
+    const lower = line.toLowerCase();
+    let score = 0;
+    if (lower.includes(cleaned)) score += 6;
+    tokens.forEach((tok) => {
+      if (lower.includes(tok)) score += 1;
+    });
+    if (score > 0) {
+      const isDuplicate = results.some(
+        (r) => r.text.toLowerCase() === lower
+      );
+      if (!isDuplicate) {
+        results.push({
+          source: "notes",
+          timeSeconds: 0,
+          timestampFormatted: "Notes",
+          text: line,
+          score,
+        });
+      }
+    }
+  });
+
+  return results.sort((a, b) => b.score - a.score).slice(0, 8);
+}
+
 async function callGeminiJSON(prompt) {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return null;
@@ -80,7 +191,7 @@ Return strict JSON with keys:
 - "chapters": array of 4 objects { "timeSeconds": number, "title": string }
 - "transcript": array of 5 objects { "startSeconds": number, "endSeconds": number, "text": string }
 - "notesMarkdown": concise markdown study notes with headings, bullet takeaways, and common pitfalls
-- "quiz": array of 4 objects { "question": string, "options": [4 strings], "correctIndex": number (0-3), "concept": string, "explanation": string }
+- "quiz": array of 4 objects { "question": string, "options": [4 distinct realistic strings], "correctIndex": number (0-3), "concept": string, "explanation": string }
 - "flashcards": array of 3 objects { "front": string, "back": string }`;
 
   const aiResult = await callGeminiJSON(prompt);
@@ -95,15 +206,21 @@ Return strict JSON with keys:
       chapters: aiResult.chapters,
       transcript: aiResult.transcript,
       subtitlesVtt: buildVttFromTranscript(aiResult.transcript),
-      notesMarkdown: aiResult.notesMarkdown || `# ${lectureTitle}\n\n${lectureDescription}`,
-      quiz: aiResult.quiz,
+      notesMarkdown:
+        aiResult.notesMarkdown || `# ${lectureTitle}\n\n${lectureDescription}`,
+      quiz: shuffleQuizOptions(aiResult.quiz),
       flashcards: aiResult.flashcards || [],
       aiPowered: true,
     };
   }
 
   // Deterministic curriculum synthesis fallback when GEMINI_API_KEY is not configured
-  const topicSummary = lectureDescription || `core workflows and architecture of ${lectureTitle}`;
+  const topicSummary =
+    lectureDescription ||
+    `core workflows and architecture of ${lectureTitle}`;
+  const sentences = extractSentences(topicSummary);
+  const firstIdea = sentences[0] || topicSummary;
+
   const chapters = [
     { timeSeconds: 0, title: `Introduction to ${lectureTitle}` },
     { timeSeconds: step, title: "Core Mental Model & Setup" },
@@ -115,27 +232,27 @@ Return strict JSON with keys:
     {
       startSeconds: 0,
       endSeconds: Math.floor(total * 0.2),
-      text: `Welcome to ${lectureTitle} in ${courseTitle}. In this module we break down ${topicSummary}.`,
+      text: `Welcome to ${lectureTitle} in ${courseTitle}. In this lesson we cover: ${firstIdea}`,
     },
     {
       startSeconds: Math.floor(total * 0.2),
       endSeconds: Math.floor(total * 0.45),
-      text: `First, understand the foundational mental model behind ${lectureTitle}: separating state, structure, and execution flow keeps systems maintainable.`,
+      text: `First, build the right mental model for ${lectureTitle}: separating state, structure, and execution flow keeps ${courseCategory} systems clean and maintainable.`,
     },
     {
       startSeconds: Math.floor(total * 0.45),
       endSeconds: Math.floor(total * 0.7),
-      text: `Next, we walk step-by-step through practical implementation patterns in ${courseCategory}, validating inputs and handling failure paths cleanly.`,
+      text: `Next, we implement ${lectureTitle} step by step—validating inputs, decomposing responsibilities, and handling real failure paths gracefully.`,
     },
     {
       startSeconds: Math.floor(total * 0.7),
       endSeconds: Math.floor(total * 0.9),
-      text: `Watch out for common pitfalls such as skipping boundary checks, tight coupling, or ignoring performance bottlenecks under load.`,
+      text: `Common pitfalls to watch for include skipping boundary checks, tight coupling between modules, and ignoring edge cases under production load.`,
     },
     {
       startSeconds: Math.floor(total * 0.9),
       endSeconds: total,
-      text: `To wrap up ${lectureTitle}, review the downloadable study notes and complete the checkpoint assessment before advancing.`,
+      text: `To lock in mastery of ${lectureTitle}, review your downloadable study notes, search any keyword above, and pass the checkpoint quiz.`,
     },
   ];
 
@@ -145,74 +262,74 @@ Return strict JSON with keys:
 
 ## Key Takeaways
 - **Core Objective:** ${topicSummary}
-- **Architecture Principle:** Separate concerns clearly and validate edge cases early.
-- **Practical Application:** Apply the pattern demonstrated in the hands-on walkthrough to your own mini-project.
+- **Architecture Principle:** Separate state, structure, and execution flow while validating edge cases early.
+- **Practical Application:** Apply this pattern directly inside your ${courseCategory} project checkpoint.
 
 ## Common Pitfalls to Avoid
 1. Skipping input validation and error boundary handling.
-2. Relying on passive watching without testing concepts in code.
+2. Tight coupling between modules without testing failure paths.
 
 ## Review Checklist
-- [ ] Revisit the ${formatReadableTime(step * 2)} implementation segment
-- [ ] Complete the post-lecture adaptive quiz (70%+ required)
+- [ ] Revisit the ${formatReadableTime(step * 2)} hands-on implementation segment
+- [ ] Pass the adaptive quiz (70%+ required to unlock the next lesson)
 - [ ] Review spaced-repetition flashcards on Day 1, Day 3, and Day 7
 `;
 
-  const quiz = [
+  const rawQuiz = [
     {
-      question: `What is the primary goal of "${lectureTitle}"?`,
+      question: `What is the primary objective of "${lectureTitle}"?`,
       options: [
-        `Mastering ${lectureTitle} with structured implementation and edge-case handling`,
-        "Memorizing syntax without building real components",
-        "Bypassing validation and error boundaries",
-        "Avoiding modular architecture altogether",
+        `Mastering ${lectureTitle} through structured implementation and edge-case handling`,
+        "Memorizing definitions without building or testing code",
+        "Bypassing input validation and failure handling",
+        "Combining all application logic inside a single unmodular file",
       ],
       correctIndex: 0,
       concept: "Core Objective",
-      explanation: `${lectureTitle} focuses on structured implementation and clean handling of real-world edge cases.`,
+      explanation: `"${lectureTitle}" emphasizes structured implementation grounded in real-world edge-case handling.`,
     },
     {
-      question: `Why does ${courseTitle} emphasize separating state, structure, and execution flow?`,
+      question: `Why does ${courseTitle} separate state, structure, and execution flow?`,
       options: [
-        "To increase bundle size intentionally",
         "To keep systems maintainable, testable, and easier to debug",
-        "To prevent code reuse across modules",
-        "Because browsers cannot parse modular code",
+        "To intentionally increase bundle size and complexity",
+        "To prevent modules from being reused across features",
+        "Because browsers fail to execute modular JavaScript",
       ],
-      correctIndex: 1,
+      correctIndex: 0,
       concept: "System Architecture",
-      explanation: "Clear separation of concerns makes modules easier to test, debug, and evolve safely.",
+      explanation: "Clear separation of concerns makes code easier to reason about, test, and evolve safely.",
     },
     {
-      question: `Which pitfall is explicitly highlighted in ${lectureTitle}?`,
+      question: `Which pitfall should you actively avoid when implementing "${lectureTitle}"?`,
       options: [
-        "Writing descriptive tests",
-        "Documenting assumptions",
         "Skipping boundary checks and ignoring failure paths",
-        "Using consistent naming conventions",
+        "Writing clear tests for expected and invalid inputs",
+        "Documenting assumptions and interface contracts",
+        "Using consistent naming and modular boundaries",
       ],
-      correctIndex: 2,
+      correctIndex: 0,
       concept: "Edge Cases & Reliability",
-      explanation: "Production reliability depends on explicit boundary validation and resilient error paths.",
+      explanation: "Reliable systems explicitly validate boundaries and handle error paths before production.",
     },
     {
-      question: `What is the recommended way to retain concepts after watching ${lectureTitle}?`,
+      question: `What is the most effective way to retain "${lectureTitle}" after watching?`,
       options: [
-        "Never revisit the material again",
-        "Complete the checkpoint quiz and review spaced-repetition flashcards",
-        "Skip directly to the final certificate",
-        "Disable all subtitles and notes",
+        "Pass the checkpoint quiz and review 1/3/7-day spaced-repetition flashcards",
+        "Skip directly to the end without practicing the concept",
+        "Disable subtitles and avoid revisiting study notes",
+        "Re-read the title once without applying it in a project",
       ],
-      correctIndex: 1,
+      correctIndex: 0,
       concept: "Active Retention",
-      explanation: "Active recall via checkpoints and spaced-repetition flashcards dramatically improves retention.",
+      explanation: "Active recall via checkpoints and spaced repetition prevents forgetting after passive watching.",
     },
   ];
 
   const flashcards = [
     {
       front: `What is the core mental model taught in "${lectureTitle}"?`,
-      back: `Separate state, structure, and execution flow while validating inputs and failure paths (${topicSummary}).`,
+      back: `Separate state, structure, and execution flow while validating inputs and failure paths (${firstIdea}).`,
     },
     {
       front: `Name two common pitfalls to avoid when implementing ${lectureTitle}.`,
@@ -229,7 +346,7 @@ Return strict JSON with keys:
     transcript,
     subtitlesVtt: buildVttFromTranscript(transcript),
     notesMarkdown,
-    quiz,
+    quiz: shuffleQuizOptions(rawQuiz),
     flashcards,
     aiPowered: false,
   };
@@ -241,12 +358,22 @@ export async function answerTimestampDoubt({
   lectureDescription,
   transcript = [],
   chapters = [],
+  notesMarkdown = "",
   timestampSeconds = 0,
   question,
 }) {
   const ts = Math.max(0, Number(timestampSeconds) || 0);
   const windowStart = Math.max(0, ts - 90);
   const windowEnd = ts + 90;
+
+  // Free keyword/phrase search across entire lecture first (YouTube-style!)
+  const matchedMoments = searchTranscriptMoments({
+    transcript,
+    chapters,
+    notesMarkdown,
+    description: lectureDescription,
+    query: question,
+  });
 
   let relevantSegments = transcript.filter(
     (seg) => seg.endSeconds >= windowStart && seg.startSeconds <= windowEnd
@@ -297,28 +424,32 @@ Return strict JSON:
       timestampFormatted: formatReadableTime(ts),
       chapterTitle: activeChapter?.title || lectureTitle,
       citedSegments: relevantSegments,
+      matchedMoments,
       aiPowered: true,
     };
   }
 
-  const segmentSummary =
-    relevantSegments.map((s) => s.text).join(" ") || lectureDescription;
+  const bestMatch = matchedMoments[0];
+  const answer = bestMatch
+    ? `Found a direct match for "${question}" at ${bestMatch.timestampFormatted}:\n\n"${bestMatch.text}"\n\nClick any timestamp pill below to jump straight to that moment in the video.`
+    : `Around ${formatReadableTime(ts)} ("${
+        activeChapter?.title || lectureTitle
+      }"), this segment covers:\n\n${
+        relevantSegments.map((s) => s.text).join(" ") || lectureDescription
+      }\n\nTry searching a shorter keyword like a topic name, "setup", "pitfall", or "validation" to jump directly to matching moments.`;
 
   return {
-    answer: `At ${formatReadableTime(ts)} (during "${
-      activeChapter?.title || lectureTitle
-    }"), this segment covers: ${segmentSummary}\n\nRegarding your question ("${question}"): focus on how this step ties back to the lecture objective—${
-      lectureDescription || lectureTitle
-    }. Revisit the segment between ${formatReadableTime(
-      windowStart
-    )} and ${formatReadableTime(
-      windowEnd
-    )} and verify each step against the downloadable study notes.`,
-    keyTakeaway: `Grounded in ${activeChapter?.title || lectureTitle} around ${formatReadableTime(ts)}.`,
-    followUpPrompt: `Can you summarize in one sentence why this concept matters in ${courseTitle}?`,
+    answer,
+    keyTakeaway: `Grounded in "${activeChapter?.title || lectureTitle}" (${
+      matchedMoments.length
+    } transcript/note match${matchedMoments.length === 1 ? "" : "es"}).`,
+    followUpPrompt: `Can you explain in one sentence how "${
+      question
+    }" connects to ${lectureTitle}?`,
     timestampFormatted: formatReadableTime(ts),
     chapterTitle: activeChapter?.title || lectureTitle,
     citedSegments: relevantSegments,
+    matchedMoments,
     aiPowered: false,
   };
 }
@@ -351,25 +482,35 @@ Return strict JSON:
 }`;
 
   const aiResult = await callGeminiJSON(prompt);
-  if (aiResult && Array.isArray(aiResult.questions) && aiResult.questions.length > 0) {
-    return aiResult.questions;
+  if (
+    aiResult &&
+    Array.isArray(aiResult.questions) &&
+    aiResult.questions.length > 0
+  ) {
+    return shuffleQuizOptions(aiResult.questions);
   }
 
-  return conceptsList.slice(0, 3).map((concept, idx) => ({
-    question: `[Remediation #${idx + 1}] In "${lectureTitle}", how should you apply "${concept}" correctly?`,
+  const rawRemediation = conceptsList.slice(0, 3).map((concept, idx) => ({
+    question: `[Remediation #${idx + 1}] In "${lectureTitle}", what is the correct way to apply "${concept}"?`,
     options: [
-      `Validate assumptions, structure logic cleanly, and handle edge cases for ${concept}`,
-      `Ignore ${concept} until production deployment`,
-      `Hardcode values instead of designing around ${concept}`,
-      `Skip verification checkpoints for ${concept}`,
+      `Validate assumptions, keep logic modular, and handle edge cases for ${concept}`,
+      `Ignore ${concept} until after production launch`,
+      `Hardcode responses instead of designing around ${concept}`,
+      `Skip checkpoint verification for ${concept}`,
     ],
     correctIndex: 0,
     concept,
-    explanation: `Mastering "${concept}" requires validating assumptions early and applying structured error-safe patterns.`,
+    explanation: `Mastering "${concept}" requires validating assumptions early and applying structured, error-safe patterns.`,
   }));
+
+  return shuffleQuizOptions(rawRemediation);
 }
 
-export async function startVivaSession({ lectureTitle, notesMarkdown, courseTitle }) {
+export async function startVivaSession({
+  lectureTitle,
+  notesMarkdown,
+  courseTitle,
+}) {
   const prompt = `You are conducting a short 2-question AI Viva (mock oral/written assessment) for "${lectureTitle}" in "${courseTitle}".
 Notes context: ${notesMarkdown?.slice(0, 800) || lectureTitle}
 Return strict JSON:
@@ -422,9 +563,10 @@ Return strict JSON:
 
   const words = (studentAnswer || "").trim().split(/\s+/).filter(Boolean);
   const wordCount = words.length;
-  const hasReasoning = /(because|so that|prevent|handle|state|validate|flow|error|performance|scale|edge)/i.test(
-    studentAnswer || ""
-  );
+  const hasReasoning =
+    /(because|so that|prevent|handle|state|validate|flow|error|performance|scale|edge|fail|check)/i.test(
+      studentAnswer || ""
+    );
 
   let score = 45;
   if (wordCount >= 12) score += 20;
@@ -434,7 +576,7 @@ Return strict JSON:
 
   const feedback =
     wordCount < 10
-      ? "Your explanation is quite brief. Try elaborating on the underlying mechanism and concrete trade-offs."
+      ? "Your explanation is quite brief. Elaborate on the underlying mechanism and concrete trade-offs."
       : hasReasoning
         ? "Strong conceptual reasoning! You connected the core mechanism to practical reliability and trade-offs."
         : "Solid overview. Adding specific edge cases or causal reasoning ('why' and 'when it fails') will strengthen your answer.";

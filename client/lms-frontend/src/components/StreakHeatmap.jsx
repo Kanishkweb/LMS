@@ -28,7 +28,7 @@ function getLevelClass(count, isOutOfRange) {
     return "opacity-0 pointer-events-none";
   }
   if (!count || count <= 0) {
-    return "bg-slate-200/80 dark:bg-[#161b22] border border-slate-300/60 dark:border-slate-800/80";
+    return "bg-slate-200/80 dark:bg-[#161b22] border border-slate-300/60 dark:border-white/[0.08]";
   }
   if (count === 1) {
     return "bg-emerald-200 dark:bg-emerald-950 border border-emerald-300 dark:border-emerald-800";
@@ -161,16 +161,16 @@ const StreakHeatmap = ({ streak = {} }) => {
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <FiCheckSquare className="h-5 w-5 text-emerald-500" />
-            <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+            <h2 className="font-display text-lg font-bold text-zinc-950 dark:text-white">
               Yearly Learning Activity
             </h2>
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            <strong className="text-slate-900 dark:text-white">
+          <p className="text-xs text-zinc-500 dark:text-zinc-400">
+            <strong className="text-zinc-950 dark:text-white">
               {periodTotalActions}
             </strong>{" "}
             study {periodTotalActions === 1 ? "activity" : "activities"} across{" "}
-            <strong className="text-slate-900 dark:text-white">
+            <strong className="text-zinc-950 dark:text-white">
               {periodActiveDays}
             </strong>{" "}
             active {periodActiveDays === 1 ? "day" : "days"}
@@ -182,15 +182,15 @@ const StreakHeatmap = ({ streak = {} }) => {
             <FiZap className="h-3.5 w-3.5" />
             Current: {streak?.current || 0}d
           </span>
-          <span className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300">
-            <FiCalendar className="h-3.5 w-3.5 text-amber-500" />
+          <span className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 dark:bg-zinc-800 px-3 py-1.5 text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+            <FiCalendar className="h-3.5 w-3.5 text-lime-700 dark:text-[#C6FF3D]" />
             Max: {streak?.longest || 0}d
           </span>
           <select
             aria-label="Select activity year"
             value={selectedRange}
             onChange={(e) => setSelectedRange(e.target.value)}
-            className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0b101b] px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 focus:border-amber-500 focus:outline-none"
+            className="rounded-lg border border-slate-300 dark:border-white/[0.12] bg-white dark:bg-[#0A0A0E] px-2.5 py-1.5 text-xs font-semibold text-zinc-700 dark:text-zinc-200 focus:border-[#C6FF3D] focus:outline-none"
           >
             <option value="rolling">Last 365 days</option>
             {availableYears.map((yr) => (
@@ -206,7 +206,7 @@ const StreakHeatmap = ({ streak = {} }) => {
       <div className="overflow-x-auto pb-2">
         <div className="inline-block min-w-full">
           {/* Month Labels */}
-          <div className="flex pl-8 mb-1.5 text-[10px] font-medium text-slate-500 dark:text-slate-400 relative h-4">
+          <div className="flex pl-8 mb-1.5 text-[10px] font-medium text-zinc-500 dark:text-zinc-400 relative h-4">
             {monthLabels.map((m) => (
               <span
                 key={`${m.label}-${m.weekIndex}`}
@@ -220,7 +220,7 @@ const StreakHeatmap = ({ streak = {} }) => {
 
           <div className="flex gap-1.5">
             {/* Weekday Axis */}
-            <div className="grid grid-rows-7 gap-[3px] pr-1.5 text-[10px] font-medium text-slate-400 dark:text-slate-500 select-none">
+            <div className="grid grid-rows-7 gap-[3px] pr-1.5 text-[10px] font-medium text-zinc-400 dark:text-zinc-500 select-none">
               <span className="h-3 leading-3 opacity-0">Sun</span>
               <span className="h-3 leading-3">Mon</span>
               <span className="h-3 leading-3 opacity-0">Tue</span>
@@ -260,16 +260,16 @@ const StreakHeatmap = ({ streak = {} }) => {
       </div>
 
       {/* Footer: Hover Inspection + Legend */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1 border-t border-slate-100 dark:border-slate-800/80 text-xs">
-        <span className="text-slate-500 dark:text-slate-400 min-h-[18px]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1 border-t border-zinc-100 dark:border-white/[0.08] text-xs">
+        <span className="text-zinc-500 dark:text-zinc-400 min-h-[18px]">
           {hoveredCell
             ? formatCellTooltip(hoveredCell)
             : "Hover over any green square to inspect daily study activity"}
         </span>
 
-        <div className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+        <div className="flex items-center gap-1.5 text-[11px] text-zinc-500 dark:text-zinc-400">
           <span>Less</span>
-          <span className="h-3 w-3 rounded-[3px] bg-slate-200/80 dark:bg-[#161b22] border border-slate-300/60 dark:border-slate-800/80" />
+          <span className="h-3 w-3 rounded-[3px] bg-slate-200/80 dark:bg-[#161b22] border border-slate-300/60 dark:border-white/[0.08]" />
           <span className="h-3 w-3 rounded-[3px] bg-emerald-200 dark:bg-emerald-950 border border-emerald-300 dark:border-emerald-800" />
           <span className="h-3 w-3 rounded-[3px] bg-emerald-400 dark:bg-emerald-700 border border-emerald-500 dark:border-emerald-600" />
           <span className="h-3 w-3 rounded-[3px] bg-emerald-500 border border-emerald-600 dark:border-emerald-400" />

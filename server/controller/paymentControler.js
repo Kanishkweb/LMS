@@ -293,18 +293,22 @@ const verifySubcripion = async (req, res, next) => {
     }
 
     if (creditsUsed > 0) {
-      user.referralCredits = Math.max(
-        0,
-        (user.referralCredits || 0) - Number(creditsUsed)
+      const safeCredits = Math.min(
+        Math.floor(Number(creditsUsed) || 0),
+        user.referralCredits || 0
       );
+      user.referralCredits = Math.max(0, (user.referralCredits || 0) - safeCredits);
     }
 
     await user.save();
 
+    const safeUser = user.toObject();
+    delete safeUser.password;
+
     res.status(200).json({
       success: true,
       message: "Payment verified successfully",
-      user,
+      user: safeUser,
     });
   } catch (error) {
     return next(new AppError(error.message, 500));
@@ -316,13 +320,20 @@ const razorpayWebhook = async (req, res) => {
     const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET;
     const signature = req.headers["x-razorpay-signature"];
 
-    if (webhookSecret && signature && req.rawBody) {
+    if (webhookSecret) {
+      if (!signature || !req.rawBody) {
+        return res
+          .status(400)
+          .json({ success: false, message: "Missing webhook signature" });
+      }
       const expected = crypto
         .createHmac("sha256", webhookSecret)
         .update(req.rawBody)
         .digest("hex");
       if (expected !== signature) {
-        return res.status(400).json({ success: false, message: "Invalid webhook signature" });
+        return res
+          .status(400)
+          .json({ success: false, message: "Invalid webhook signature" });
       }
     }
 

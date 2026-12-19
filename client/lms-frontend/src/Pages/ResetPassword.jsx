@@ -41,10 +41,10 @@ const ResetPassword = () => {
       <div className="flex flex-1 items-center justify-center px-4 py-12 sm:px-6">
         <div className="w-full max-w-md space-y-6">
           <div className="text-center space-y-2">
-            <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
+            <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-zinc-950 dark:text-white">
               Set a new password
             </h1>
-            <p className="text-sm text-slate-600 dark:text-slate-400">
+            <p className="text-sm text-zinc-600 dark:text-zinc-400">
               Choose a strong password for your Coursify account.
             </p>
           </div>
@@ -57,12 +57,12 @@ const ResetPassword = () => {
             <div className="space-y-1.5">
               <label
                 htmlFor="password"
-                className="block text-sm font-medium text-slate-700 dark:text-slate-300"
+                className="block text-sm font-medium text-zinc-700 dark:text-zinc-300"
               >
                 New Password
               </label>
               <div className="relative">
-                <FiLock className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                <FiLock className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
                 <input
                   id="password"
                   type={showPassword ? "text" : "password"}
@@ -75,7 +75,7 @@ const ResetPassword = () => {
                 <button
                   type="button"
                   onClick={() => setShowPassword((s) => !s)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400"
                 >
                   {showPassword ? (
                     <FiEyeOff className="h-4 w-4" />
@@ -89,12 +89,12 @@ const ResetPassword = () => {
             <div className="space-y-1.5">
               <label
                 htmlFor="confirmPassword"
-                className="block text-sm font-medium text-slate-700 dark:text-slate-300"
+                className="block text-sm font-medium text-zinc-700 dark:text-zinc-300"
               >
                 Confirm New Password
               </label>
               <div className="relative">
-                <FiLock className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                <FiLock className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
                 <input
                   id="confirmPassword"
                   type={showPassword ? "text" : "password"}

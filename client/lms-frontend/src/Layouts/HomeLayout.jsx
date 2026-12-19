@@ -22,7 +22,7 @@ const HomeLayout = ({ children }) => {
   }, [dispatch, isLoggedIn]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-[#080c14] text-slate-900 dark:text-slate-100">
+    <div className="min-h-screen flex flex-col bg-[#F5F4EF] dark:bg-[#060608] text-zinc-950 dark:text-zinc-100">
       <Navbar />
       <main className="flex-1 flex flex-col">{children}</main>
       <Footer />

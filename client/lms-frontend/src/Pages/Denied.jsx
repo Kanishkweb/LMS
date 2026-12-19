@@ -17,10 +17,10 @@ const Denied = () => {
             <p className="font-mono text-xs font-semibold uppercase tracking-widest text-rose-500">
               Error 403
             </p>
-            <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-white">
+            <h1 className="font-display text-2xl font-bold text-zinc-950 dark:text-white">
               Access Denied
             </h1>
-            <p className="text-sm text-slate-600 dark:text-slate-400">
+            <p className="text-sm text-zinc-600 dark:text-zinc-400">
               You don&apos;t have permission to view this page. Contact an
               administrator if you think this is a mistake.
             </p>

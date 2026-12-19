@@ -92,7 +92,7 @@ const UpdateCourse = () => {
       <div className="mx-auto w-full max-w-4xl px-4 py-12 sm:px-6 lg:px-8 space-y-6">
         <Link
           to="/admin/dashboard"
-          className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-amber-500"
+          className="inline-flex items-center gap-2 text-sm font-medium text-zinc-600 dark:text-zinc-400 hover:text-lime-700 dark:hover:text-[#C6FF3D]"
         >
           <FiArrowLeft className="h-4 w-4" />
           Back to Admin Dashboard
@@ -103,12 +103,12 @@ const UpdateCourse = () => {
           className="surface-card p-6 sm:p-8 space-y-6"
         >
           <div className="space-y-1">
-            <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-white">
+            <h1 className="font-display text-2xl font-bold text-zinc-950 dark:text-white">
               Update Course
             </h1>
-            <p className="text-sm text-slate-600 dark:text-slate-400">
+            <p className="text-sm text-zinc-600 dark:text-zinc-400">
               Edit details or replace the thumbnail for{" "}
-              <strong className="text-slate-900 dark:text-white">
+              <strong className="text-zinc-950 dark:text-white">
                 {state.title}
               </strong>
               .
@@ -118,12 +118,12 @@ const UpdateCourse = () => {
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
             <div className="space-y-5">
               <div className="space-y-1.5">
-                <span className="block text-sm font-medium text-slate-700 dark:text-slate-300">
+                <span className="block text-sm font-medium text-zinc-700 dark:text-zinc-300">
                   Course Thumbnail
                 </span>
                 <label
                   htmlFor="image_uploads"
-                  className="group relative flex aspect-video w-full cursor-pointer items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 hover:border-amber-500 transition-colors"
+                  className="group relative flex aspect-video w-full cursor-pointer items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-slate-300 dark:border-white/[0.12] bg-[#F5F4EF] dark:bg-zinc-900/50 hover:border-[#C6FF3D] transition-colors"
                 >
                   {previewImage ? (
                     <img
@@ -132,7 +132,7 @@ const UpdateCourse = () => {
                       alt="Course thumbnail"
                     />
                   ) : (
-                    <div className="flex flex-col items-center gap-2 p-4 text-slate-500 dark:text-slate-400">
+                    <div className="flex flex-col items-center gap-2 p-4 text-zinc-500 dark:text-zinc-400">
                       <FiImage className="h-8 w-8" />
                       <span className="text-xs font-semibold">
                         Click to upload new thumbnail
@@ -152,7 +152,7 @@ const UpdateCourse = () => {
 
               <div className="space-y-1.5">
                 <label
-                  className="block text-sm font-medium text-slate-700 dark:text-slate-300"
+                  className="block text-sm font-medium text-zinc-700 dark:text-zinc-300"
                   htmlFor="title"
                 >
                   Course Title
@@ -172,7 +172,7 @@ const UpdateCourse = () => {
             <div className="space-y-5">
               <div className="space-y-1.5">
                 <label
-                  className="block text-sm font-medium text-slate-700 dark:text-slate-300"
+                  className="block text-sm font-medium text-zinc-700 dark:text-zinc-300"
                   htmlFor="createdBy"
                 >
                   Instructor Name
@@ -190,7 +190,7 @@ const UpdateCourse = () => {
 
               <div className="space-y-1.5">
                 <label
-                  className="block text-sm font-medium text-slate-700 dark:text-slate-300"
+                  className="block text-sm font-medium text-zinc-700 dark:text-zinc-300"
                   htmlFor="category"
                 >
                   Category
@@ -208,7 +208,7 @@ const UpdateCourse = () => {
 
               <div className="space-y-1.5">
                 <label
-                  className="block text-sm font-medium text-slate-700 dark:text-slate-300"
+                  className="block text-sm font-medium text-zinc-700 dark:text-zinc-300"
                   htmlFor="price"
                 >
                   Single-Course Price (₹)
@@ -227,7 +227,7 @@ const UpdateCourse = () => {
 
               <div className="space-y-1.5">
                 <label
-                  className="block text-sm font-medium text-slate-700 dark:text-slate-300"
+                  className="block text-sm font-medium text-zinc-700 dark:text-zinc-300"
                   htmlFor="description"
                 >
                   Course Description
@@ -245,7 +245,7 @@ const UpdateCourse = () => {
             </div>
           </div>
 
-          <div className="flex justify-end gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+          <div className="flex justify-end gap-3 pt-2 border-t border-zinc-100 dark:border-white/[0.08]">
             <Link to="/admin/dashboard" className="btn-secondary-brand">
               Cancel
             </Link>

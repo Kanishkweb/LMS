@@ -69,13 +69,17 @@ export const googleAuthLogin = createAsyncThunk(
         credential,
         referralCode,
       });
-      toast.promise(promise, {
-        loading: "Signing in with Google...",
-        success: (res) =>
-          res?.data?.message || "Signed in with Google successfully",
-        error: (err) =>
-          err?.response?.data?.message || "Google sign-in failed",
-      });
+      toast.promise(
+        promise,
+        {
+          loading: "Signing in with Google...",
+          success: (res) =>
+            res?.data?.message || "Signed in with Google successfully",
+          error: (err) =>
+            err?.response?.data?.message || "Google sign-in failed",
+        },
+        { id: "google-auth" }
+      );
       const res = await promise;
       return res.data;
     } catch (error) {
@@ -167,6 +171,28 @@ export const changeUserRole = createAsyncThunk(
     } catch (error) {
       return rejectWithValue(
         error?.response?.data?.message || "Failed to update role"
+      );
+    }
+  }
+);
+
+export const setPassword = createAsyncThunk(
+  "user/setPassword",
+  async ({ newPassword }, { rejectWithValue }) => {
+    try {
+      const promise = axiosInstance.post("user/set-password", { newPassword });
+      toast.promise(promise, {
+        loading: "Creating your password...",
+        success: (res) =>
+          res?.data?.message || "Password created successfully!",
+        error: (err) =>
+          err?.response?.data?.message || "Failed to create password",
+      });
+      const res = await promise;
+      return res.data;
+    } catch (error) {
+      return rejectWithValue(
+        error?.response?.data?.message || "Failed to create password"
       );
     }
   }
@@ -292,6 +318,14 @@ const authSlice = createSlice({
       })
       .addCase(updateProfile.fulfilled, (state, action) => {
         persistUser(state, action?.payload?.user);
+      })
+      .addCase(setPassword.fulfilled, (state, action) => {
+        persistUser(state, action?.payload?.user);
+      })
+      .addCase(changePassword.fulfilled, (state, action) => {
+        if (action?.payload?.user) {
+          persistUser(state, action.payload.user);
+        }
       });
   },
 });

@@ -6,20 +6,31 @@ export default {
     extend: {
       fontFamily: {
         sans: ["Inter", "system-ui", "-apple-system", "sans-serif"],
-        display: ["Plus Jakarta Sans", "Inter", "system-ui", "sans-serif"],
+        display: ["Space Grotesk", "Inter", "system-ui", "sans-serif"],
         mono: ["JetBrains Mono", "monospace"],
       },
       colors: {
-        brand: {
-          50: "#fffbeb",
-          100: "#fef3c7",
-          400: "#fbbf24",
-          500: "#f59e0b",
-          600: "#d97706",
+        obsidian: {
+          950: "#060608",
+          900: "#0C0C10",
+          850: "#111117",
+          800: "#17171F",
+        },
+        volt: {
+          50: "#f7ffe0",
+          100: "#eeffc2",
+          200: "#dcff8a",
+          300: "#ceff54",
+          400: "#C6FF3D",
+          500: "#a3e635",
+          600: "#65a30d",
+          700: "#4d7c0f",
         },
       },
       boxShadow: {
-        glow: "0 0 40px -10px rgba(245, 158, 11, 0.25)",
+        glow: "0 0 48px -12px rgba(198, 255, 61, 0.28)",
+        "glow-sm": "0 0 24px -6px rgba(198, 255, 61, 0.22)",
+        card: "0 1px 0 0 rgba(255,255,255,0.04) inset",
       },
     },
   },

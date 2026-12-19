@@ -20,10 +20,10 @@ const CheckoutFail = () => {
             </span>
 
             <div className="space-y-2">
-              <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">
+              <h2 className="font-display text-xl font-bold text-zinc-950 dark:text-white">
                 Oops! Something went wrong
               </h2>
-              <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+              <p className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
                 We couldn&apos;t complete your payment. Please try again—it may
                 have been a temporary gateway issue.
               </p>

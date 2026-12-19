@@ -53,13 +53,13 @@ const Login = () => {
       <div className="flex flex-1 items-center justify-center px-4 py-12 sm:px-6">
         <div className="w-full max-w-md space-y-6">
           <div className="text-center space-y-2">
-            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-500/15 text-amber-500">
+            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#C6FF3D]/15 text-lime-700 dark:text-[#C6FF3D]">
               <HiOutlineAcademicCap className="h-7 w-7" />
             </span>
-            <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
+            <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-zinc-950 dark:text-white">
               Welcome back
             </h1>
-            <p className="text-sm text-slate-600 dark:text-slate-400">
+            <p className="text-sm text-zinc-600 dark:text-zinc-400">
               Sign in to continue your learning journey
             </p>
           </div>
@@ -72,12 +72,12 @@ const Login = () => {
             <div className="space-y-1.5">
               <label
                 htmlFor="email"
-                className="block text-sm font-medium text-slate-700 dark:text-slate-300"
+                className="block text-sm font-medium text-zinc-700 dark:text-zinc-300"
               >
                 Email Address
               </label>
               <div className="relative">
-                <FiMail className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                <FiMail className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
                 <input
                   type="email"
                   required
@@ -95,19 +95,19 @@ const Login = () => {
               <div className="flex items-center justify-between">
                 <label
                   htmlFor="password"
-                  className="block text-sm font-medium text-slate-700 dark:text-slate-300"
+                  className="block text-sm font-medium text-zinc-700 dark:text-zinc-300"
                 >
                   Password
                 </label>
                 <Link
                   to="/forgot-password"
-                  className="text-xs font-semibold text-amber-600 dark:text-amber-400 hover:underline"
+                  className="text-xs font-semibold text-lime-700 dark:text-[#C6FF3D] hover:underline"
                 >
                   Forgot password?
                 </Link>
               </div>
               <div className="relative">
-                <FiLock className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                <FiLock className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
                 <input
                   type={showPassword ? "text" : "password"}
                   required
@@ -122,7 +122,7 @@ const Login = () => {
                   type="button"
                   onClick={() => setShowPassword((s) => !s)}
                   aria-label="Toggle password visibility"
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200"
                 >
                   {showPassword ? (
                     <FiEyeOff className="h-4 w-4" />
@@ -143,19 +143,19 @@ const Login = () => {
             </button>
 
             <div className="relative flex items-center py-1">
-              <div className="flex-grow border-t border-slate-200 dark:border-slate-800" />
-              <span className="mx-3 shrink text-xs font-medium uppercase tracking-wider text-slate-400">
+              <div className="flex-grow border-t border-zinc-200 dark:border-white/[0.08]" />
+              <span className="mx-3 shrink text-xs font-medium uppercase tracking-wider text-zinc-400">
                 or
               </span>
-              <div className="flex-grow border-t border-slate-200 dark:border-slate-800" />
+              <div className="flex-grow border-t border-zinc-200 dark:border-white/[0.08]" />
             </div>
 
             <GoogleAuthButton redirectTo={redirectTo} />
 
-            <p className="text-center text-sm text-slate-600 dark:text-slate-400">
+            <p className="text-center text-sm text-zinc-600 dark:text-zinc-400">
               Don&apos;t have an account?{" "}
               <Link
-                className="font-semibold text-amber-600 dark:text-amber-400 hover:underline"
+                className="font-semibold text-lime-700 dark:text-[#C6FF3D] hover:underline"
                 to="/signup"
               >
                 Create one

@@ -110,7 +110,7 @@ function AddLecture() {
         <button
           type="button"
           onClick={() => navigate(-1)}
-          className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-amber-500"
+          className="inline-flex items-center gap-2 text-sm font-medium text-zinc-600 dark:text-zinc-400 hover:text-lime-700 dark:hover:text-[#C6FF3D]"
         >
           <FiArrowLeft className="h-4 w-4" />
           Back
@@ -121,12 +121,12 @@ function AddLecture() {
           className="surface-card p-6 sm:p-8 space-y-5"
         >
           <div className="space-y-1">
-            <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-white">
+            <h1 className="font-display text-2xl font-bold text-zinc-950 dark:text-white">
               Add New Lecture
             </h1>
-            <p className="text-sm text-slate-600 dark:text-slate-400">
+            <p className="text-sm text-zinc-600 dark:text-zinc-400">
               Course:{" "}
-              <strong className="text-slate-900 dark:text-white">
+              <strong className="text-zinc-950 dark:text-white">
                 {courseDetails.title}
               </strong>
             </p>
@@ -135,7 +135,7 @@ function AddLecture() {
           <div className="space-y-1.5">
             <label
               htmlFor="title"
-              className="block text-sm font-medium text-slate-700 dark:text-slate-300"
+              className="block text-sm font-medium text-zinc-700 dark:text-zinc-300"
             >
               Lecture Title
             </label>
@@ -153,7 +153,7 @@ function AddLecture() {
           <div className="space-y-1.5">
             <label
               htmlFor="description"
-              className="block text-sm font-medium text-slate-700 dark:text-slate-300"
+              className="block text-sm font-medium text-zinc-700 dark:text-zinc-300"
             >
               Lecture Description
             </label>
@@ -173,7 +173,7 @@ function AddLecture() {
             <div className="space-y-1.5">
               <label
                 htmlFor="gateType"
-                className="block text-sm font-medium text-slate-700 dark:text-slate-300"
+                className="block text-sm font-medium text-zinc-700 dark:text-zinc-300"
               >
                 Progression Checkpoint
               </label>
@@ -192,26 +192,26 @@ function AddLecture() {
             </div>
 
             <div className="flex flex-col justify-end space-y-2 pb-1">
-              <label className="flex items-center gap-2.5 text-sm text-slate-700 dark:text-slate-300 cursor-pointer">
+              <label className="flex items-center gap-2.5 text-sm text-zinc-700 dark:text-zinc-300 cursor-pointer">
                 <input
                   type="checkbox"
                   name="isFreePreview"
                   checked={userInput.isFreePreview}
                   onChange={handleInputChange}
-                  className="accent-amber-500 h-4 w-4"
+                  className="accent-lime-500 h-4 w-4"
                 />
                 <span>Make Free Preview Lesson</span>
               </label>
-              <label className="flex items-center gap-2.5 text-sm text-slate-700 dark:text-slate-300 cursor-pointer">
+              <label className="flex items-center gap-2.5 text-sm text-zinc-700 dark:text-zinc-300 cursor-pointer">
                 <input
                   type="checkbox"
                   name="runAiPipeline"
                   checked={userInput.runAiPipeline}
                   onChange={handleInputChange}
-                  className="accent-amber-500 h-4 w-4"
+                  className="accent-lime-500 h-4 w-4"
                 />
                 <span className="inline-flex items-center gap-1">
-                  <FiCpu className="h-3.5 w-3.5 text-amber-500" />
+                  <FiCpu className="h-3.5 w-3.5 text-lime-700 dark:text-[#C6FF3D]" />
                   Run Upload-Once AI Pipeline
                 </span>
               </label>
@@ -219,11 +219,11 @@ function AddLecture() {
           </div>
 
           <div className="space-y-1.5">
-            <span className="block text-sm font-medium text-slate-700 dark:text-slate-300">
+            <span className="block text-sm font-medium text-zinc-700 dark:text-zinc-300">
               Lecture Video (.mp4, auto-transcoded to HLS)
             </span>
             {userInput.videoSrc ? (
-              <div className="relative rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-black">
+              <div className="relative rounded-xl overflow-hidden border border-zinc-200 dark:border-white/[0.08] bg-black">
                 <video
                   muted
                   src={userInput.videoSrc}
@@ -232,9 +232,9 @@ function AddLecture() {
                   disablePictureInPicture
                   className="aspect-video w-full"
                 />
-                <div className="flex items-center justify-between bg-slate-900 px-4 py-2 text-xs text-slate-300">
+                <div className="flex items-center justify-between bg-zinc-900 px-4 py-2 text-xs text-zinc-300">
                   <span className="inline-flex items-center gap-2 truncate">
-                    <FiFilm className="h-4 w-4 text-amber-400 shrink-0" />
+                    <FiFilm className="h-4 w-4 text-[#C6FF3D] shrink-0" />
                     {userInput.lecture?.name}
                   </span>
                   <button
@@ -250,7 +250,7 @@ function AddLecture() {
             ) : (
               <label
                 htmlFor="lecture"
-                className="flex h-44 w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 text-slate-500 dark:text-slate-400 hover:border-amber-500 hover:text-amber-500 transition-colors"
+                className="flex h-44 w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-300 dark:border-white/[0.12] bg-[#F5F4EF] dark:bg-zinc-900/50 text-zinc-500 dark:text-zinc-400 hover:border-[#C6FF3D] hover:text-lime-700 dark:hover:text-[#C6FF3D] transition-colors"
               >
                 <FiUploadCloud className="h-9 w-9" />
                 <span className="text-sm font-semibold">

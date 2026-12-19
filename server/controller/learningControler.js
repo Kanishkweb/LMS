@@ -7,7 +7,7 @@ import User from "../models/userModel.js";
 import { runUploadPipeline } from "../utils/aiService.js";
 import AppError from "../utils/errorUtils.js";
 import sendEmail from "../utils/sendMail.js";
-import { applyStreakActivity } from "../utils/streakHelper.js";
+import { applyStreakActivity, recordUserStudyActivity } from "../utils/streakHelper.js";
 
 export const getCourseProgress = async (req, res, next) => {
   try {
@@ -373,6 +373,10 @@ export const postDiscussion = async (req, res, next) => {
       timestampSeconds: Math.max(0, Math.floor(Number(timestampSeconds) || 0)),
       question: question.trim(),
     });
+    if (user) {
+      applyStreakActivity(user, 1);
+      await user.save({ validateBeforeSave: false });
+    }
 
     res.status(201).json({
       success: true,
@@ -410,6 +414,7 @@ export const replyDiscussion = async (req, res, next) => {
       body: body.trim(),
     });
     await thread.save();
+    await recordUserStudyActivity(req.user.id, 1);
 
     res.status(200).json({
       success: true,
@@ -438,6 +443,7 @@ export const toggleUpvoteDiscussion = async (req, res, next) => {
       thread.upvotes.push(userId);
     }
     await thread.save();
+    await recordUserStudyActivity(req.user.id, 1);
 
     res.status(200).json({
       success: true,

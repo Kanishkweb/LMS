@@ -6,6 +6,19 @@ import fs from "fs/promises";
 import crypto from "crypto";
 import jwt from "jsonwebtoken";
 
+function sanitizeUserResponse(user, hasPasswordOverride = undefined) {
+  const obj = typeof user.toObject === "function" ? user.toObject() : { ...user };
+  const hasPassword =
+    hasPasswordOverride !== undefined
+      ? Boolean(hasPasswordOverride)
+      : Boolean(obj.password) || obj.authProvider !== "google";
+  delete obj.password;
+  return {
+    ...obj,
+    hasPassword,
+  };
+}
+
 function getCookieOptions(req) {
   const isHttps =
     Boolean(req?.secure) ||
@@ -149,7 +162,7 @@ const register = async (req, res, next) => {
     res.status(201).json({
       success: true,
       message: "User Created Successfully",
-      user,
+      user: sanitizeUserResponse(user, true),
       token,
     });
   } catch (error) {
@@ -171,7 +184,7 @@ const googleAuth = async (req, res, next) => {
       return next(new AppError("Google email is not verified", 400));
     }
 
-    let user = await User.findOne({ email: email.toLowerCase() });
+    let user = await User.findOne({ email: email.toLowerCase() }).select("+password");
 
     if (!user) {
       let startingCredits = 0;
@@ -214,13 +227,14 @@ const googleAuth = async (req, res, next) => {
       await user.save({ validateBeforeSave: false });
     }
 
+    const hasPwd = Boolean(user.password);
     const token = await user.generateJWTToken();
     res.cookie("token", token, getCookieOptions(req));
 
     res.status(200).json({
       success: true,
       message: "Signed in with Google successfully",
-      user,
+      user: sanitizeUserResponse(user, hasPwd),
       token,
     });
   } catch (error) {
@@ -266,7 +280,7 @@ const login = async (req, res, next) => {
     res.status(200).json({
       success: true,
       message: "User logged in successfully",
-      user,
+      user: sanitizeUserResponse(user, true),
       token,
     });
   } catch (error) {
@@ -290,16 +304,17 @@ const logout = (req, res) => {
 const getProfile = async (req, res, next) => {
   try {
     const userId = req.user.id;
-    const user = await User.findById(userId);
+    const user = await User.findById(userId).select("+password");
 
     if (!user) {
       return next(new AppError("User not found", 404));
     }
 
+    const hasPwd = Boolean(user.password);
     res.status(200).json({
       success: true,
       message: "User Details",
-      user,
+      user: sanitizeUserResponse(user, hasPwd),
     });
   } catch (error) {
     return next(new AppError("Failed to fetch user details", 400));
@@ -410,18 +425,69 @@ const resetPassword = async (req, res, next) => {
   }
 };
 
-const changePassword = async (req, res, next) => {
+const setPassword = async (req, res, next) => {
   try {
-    const { oldPassword, newPassword } = req.body;
-    const userId = req.user?.id || req.body._id;
+    const { newPassword } = req.body;
+    const userId = req.user.id;
 
-    if (!oldPassword || !newPassword) {
-      return next(new AppError("Please enter old and new passwords", 400));
+    if (!newPassword || newPassword.length < 8) {
+      return next(new AppError("Password must be at least 8 characters", 400));
     }
 
     const user = await User.findById(userId).select("+password");
     if (!user) {
       return next(new AppError("User not found", 404));
+    }
+
+    if (user.password) {
+      return next(
+        new AppError(
+          "A password is already set. Please use Change Password instead.",
+          400
+        )
+      );
+    }
+
+    user.password = newPassword;
+    await user.save();
+
+    res.status(200).json({
+      success: true,
+      message: "Password created successfully! You can now sign in with email or Google.",
+      user: sanitizeUserResponse(user, true),
+    });
+  } catch (error) {
+    return next(
+      new AppError(error?.message || "Failed to create password", 500)
+    );
+  }
+};
+
+const changePassword = async (req, res, next) => {
+  try {
+    const { oldPassword, newPassword } = req.body;
+    const userId = req.user?.id || req.body._id;
+
+    const user = await User.findById(userId).select("+password");
+    if (!user) {
+      return next(new AppError("User not found", 404));
+    }
+
+    if (!user.password) {
+      return next(
+        new AppError(
+          "No password set for this Google account yet. Please create a password first.",
+          400
+        )
+      );
+    }
+
+    if (!oldPassword || !newPassword) {
+      return next(new AppError("Please enter old and new passwords", 400));
+    }
+
+    if (newPassword.length < 8) {
+      return next(new AppError("New password must be at least 8 characters", 400));
     }
 
     const isPasswordValid = await user.comparePassword(oldPassword);
@@ -431,11 +497,11 @@ const changePassword = async (req, res, next) => {
 
     user.password = newPassword;
     await user.save();
-    user.password = undefined;
 
     res.status(200).json({
       success: true,
       message: "Password changed successfully",
+      user: sanitizeUserResponse(user, true),
     });
   } catch (error) {
     return next(new AppError(error?.message || "Failed to change password", 500));
@@ -447,7 +513,7 @@ const updateUser = async (req, res, next) => {
     const { fullName } = req.body;
     const { id } = req.user;
 
-    const user = await User.findById(id);
+    const user = await User.findById(id).select("+password");
     if (!user) {
       return next(new AppError("User not found", 400));
     }
@@ -494,10 +560,11 @@ const updateUser = async (req, res, next) => {
 
     await user.save();
 
+    const hasPwd = Boolean(user.password);
     res.status(200).json({
       success: true,
       message: "User updated successfully",
-      user,
+      user: sanitizeUserResponse(user, hasPwd),
     });
   } catch (error) {
     return next(new AppError(error?.message || "Failed to update profile", 500));
@@ -513,6 +580,7 @@ export {
   changeUserRole,
   forgotPassword,
   resetPassword,
+  setPassword,
   changePassword,
   updateUser,
 };

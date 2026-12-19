@@ -187,12 +187,18 @@ const createCourse = async (req, res, next) => {
       return next(new AppError("All fields are required", 400));
     }
 
+    const parsedPrice =
+      price !== undefined && price !== "" ? Number(price) : 299;
+    if (Number.isNaN(parsedPrice) || parsedPrice < 0) {
+      return next(new AppError("Price must be a non-negative number", 400));
+    }
+
     const course = await Course.create({
-      title,
-      category,
-      description,
-      createdBy,
-      price: price !== undefined ? Number(price) : 299,
+      title: title.trim(),
+      category: category.trim(),
+      description: description.trim(),
+      createdBy: createdBy.trim(),
+      price: parsedPrice,
       thumbnail: {
         public_id: "Dummy",
         secure_url: "Dummy",
@@ -241,11 +247,17 @@ const updateCourse = async (req, res, next) => {
     }
 
     const { title, description, category, createdBy, price } = req.body;
-    if (title !== undefined) course.title = title;
-    if (description !== undefined) course.description = description;
-    if (category !== undefined) course.category = category;
-    if (createdBy !== undefined) course.createdBy = createdBy;
-    if (price !== undefined) course.price = Number(price);
+    if (title !== undefined) course.title = title.trim();
+    if (description !== undefined) course.description = description.trim();
+    if (category !== undefined) course.category = category.trim();
+    if (createdBy !== undefined) course.createdBy = createdBy.trim();
+    if (price !== undefined && price !== "") {
+      const parsedPrice = Number(price);
+      if (Number.isNaN(parsedPrice) || parsedPrice < 0) {
+        return next(new AppError("Price must be a non-negative number", 400));
+      }
+      course.price = parsedPrice;
+    }
 
     if (req.file) {
       if (

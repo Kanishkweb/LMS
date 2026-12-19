@@ -122,8 +122,8 @@ const AdminDashboard = () => {
       {
         label: "Users",
         data: [allUserCount || 0, subscribedUsersCount || 0],
-        backgroundColor: ["rgba(245, 158, 11, 0.85)", "rgba(16, 185, 129, 0.85)"],
-        borderColor: ["#f59e0b", "#10b981"],
+        backgroundColor: ["rgba(198, 255, 61, 0.85)", "rgba(16, 185, 129, 0.85)"],
+        borderColor: ["#C6FF3D", "#10b981"],
         borderWidth: 1,
       },
     ],
@@ -151,7 +151,7 @@ const AdminDashboard = () => {
           monthlySalesRecord?.length === 12
             ? monthlySalesRecord
             : Array(12).fill(0),
-        backgroundColor: "rgba(245, 158, 11, 0.8)",
+        backgroundColor: "rgba(198, 255, 61, 0.85)",
         borderRadius: 6,
       },
     ],
@@ -243,10 +243,10 @@ const AdminDashboard = () => {
         {/* Header */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1">
-            <span className="text-xs font-semibold uppercase tracking-wider text-amber-500">
+            <span className="text-xs font-semibold uppercase tracking-wider text-lime-700 dark:text-[#C6FF3D]">
               Creator &amp; Admin Workspace
             </span>
-            <h1 className="font-display text-3xl font-extrabold text-slate-900 dark:text-white">
+            <h1 className="font-display text-3xl font-extrabold text-zinc-950 dark:text-white">
               Platform Overview
             </h1>
           </div>
@@ -258,7 +258,7 @@ const AdminDashboard = () => {
               disabled={nudging}
               className="btn-secondary-brand"
             >
-              <FiMail className="h-4 w-4 text-amber-500" />
+              <FiMail className="h-4 w-4 text-lime-700 dark:text-[#C6FF3D]" />
               {nudging ? "Sending Nudges..." : "Nudge Inactive Learners"}
             </button>
             <button
@@ -266,7 +266,7 @@ const AdminDashboard = () => {
               onClick={() => navigate("/admin/role")}
               className="btn-secondary-brand"
             >
-              <FiShield className="h-4 w-4 text-amber-500" />
+              <FiShield className="h-4 w-4 text-lime-700 dark:text-[#C6FF3D]" />
               Promote User to Admin
             </button>
             <button
@@ -284,24 +284,24 @@ const AdminDashboard = () => {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div className="surface-card p-5 flex items-center justify-between">
             <div>
-              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+              <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
                 Registered Users
               </p>
-              <p className="font-display text-3xl font-extrabold text-slate-900 dark:text-white mt-1">
+              <p className="font-display text-3xl font-extrabold text-zinc-950 dark:text-white mt-1">
                 {allUserCount}
               </p>
             </div>
-            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-500/15 text-amber-500">
+            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#C6FF3D]/15 text-lime-700 dark:text-[#C6FF3D]">
               <FiUsers className="h-6 w-6" />
             </span>
           </div>
 
           <div className="surface-card p-5 flex items-center justify-between">
             <div>
-              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+              <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
                 Active Subscribers
               </p>
-              <p className="font-display text-3xl font-extrabold text-slate-900 dark:text-white mt-1">
+              <p className="font-display text-3xl font-extrabold text-zinc-950 dark:text-white mt-1">
                 {subscribedUsersCount}
               </p>
             </div>
@@ -312,10 +312,10 @@ const AdminDashboard = () => {
 
           <div className="surface-card p-5 flex items-center justify-between">
             <div>
-              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+              <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
                 Published Courses
               </p>
-              <p className="font-display text-3xl font-extrabold text-slate-900 dark:text-white mt-1">
+              <p className="font-display text-3xl font-extrabold text-zinc-950 dark:text-white mt-1">
                 {myCourses.length}
               </p>
             </div>
@@ -326,10 +326,10 @@ const AdminDashboard = () => {
 
           <div className="surface-card p-5 flex items-center justify-between">
             <div>
-              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+              <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
                 Est. Revenue
               </p>
-              <p className="font-display text-3xl font-extrabold text-slate-900 dark:text-white mt-1">
+              <p className="font-display text-3xl font-extrabold text-zinc-950 dark:text-white mt-1">
                 ₹{totalRevenue.toLocaleString("en-IN")}
               </p>
             </div>
@@ -342,7 +342,7 @@ const AdminDashboard = () => {
         {/* Charts */}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <div className="lg:col-span-5 surface-card p-6 space-y-4">
-            <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+            <h2 className="font-display text-lg font-bold text-zinc-950 dark:text-white">
               User Conversion
             </h2>
             <div className="h-72">
@@ -352,10 +352,10 @@ const AdminDashboard = () => {
 
           <div className="lg:col-span-7 surface-card p-6 space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+              <h2 className="font-display text-lg font-bold text-zinc-950 dark:text-white">
                 Monthly Subscriptions
               </h2>
-              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+              <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
                 Total count: {subscriptionCount}
               </span>
             </div>
@@ -370,8 +370,8 @@ const AdminDashboard = () => {
           <div className="lg:col-span-7 surface-card p-6 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-2">
-                <FiActivity className="h-5 w-5 text-amber-500" />
-                <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+                <FiActivity className="h-5 w-5 text-lime-700 dark:text-[#C6FF3D]" />
+                <h2 className="font-display text-lg font-bold text-zinc-950 dark:text-white">
                   Lecture Drop-Off &amp; Rewind Analytics
                 </h2>
               </div>
@@ -389,7 +389,7 @@ const AdminDashboard = () => {
             </div>
 
             {analyticsData.length === 0 ? (
-              <p className="text-xs text-slate-500 py-6">
+              <p className="text-xs text-zinc-500 py-6">
                 No telemetry events recorded yet for this course. Events populate
                 automatically as students watch, rewind, or drop off.
               </p>
@@ -398,18 +398,18 @@ const AdminDashboard = () => {
                 {analyticsData.map((lec) => (
                   <div
                     key={lec.lectureId}
-                    className="rounded-xl border border-slate-200 dark:border-slate-800 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                    className="rounded-xl border border-zinc-200 dark:border-white/[0.08] p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
                   >
                     <div>
-                      <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                      <p className="text-sm font-semibold text-zinc-950 dark:text-white">
                         {lec.title}
                       </p>
-                      <p className="text-xs text-slate-500">
+                      <p className="text-xs text-zinc-500">
                         {lec.totalEvents} tracked events
                       </p>
                     </div>
                     <div className="flex flex-wrap gap-2 text-xs">
-                      <span className="rounded-lg bg-amber-500/15 px-2.5 py-1 font-mono text-amber-600 dark:text-amber-400">
+                      <span className="rounded-lg bg-[#C6FF3D]/15 px-2.5 py-1 font-mono text-lime-700 dark:text-[#C6FF3D]">
                         Peak Rewind:{" "}
                         {lec.peakRewindSeconds !== null
                           ? `${lec.peakRewindSeconds}s`
@@ -431,8 +431,8 @@ const AdminDashboard = () => {
           {/* Coupon Manager */}
           <div className="lg:col-span-5 surface-card p-6 space-y-4">
             <div className="flex items-center gap-2">
-              <FiTag className="h-5 w-5 text-amber-500" />
-              <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+              <FiTag className="h-5 w-5 text-lime-700 dark:text-[#C6FF3D]" />
+              <h2 className="font-display text-lg font-bold text-zinc-950 dark:text-white">
                 Promo Coupons
               </h2>
             </div>
@@ -468,27 +468,27 @@ const AdminDashboard = () => {
 
             <div className="space-y-2 max-h-56 overflow-y-auto">
               {coupons.length === 0 ? (
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-zinc-500">
                   No active promo coupons yet.
                 </p>
               ) : (
                 coupons.map((c) => (
                   <div
                     key={c._id}
-                    className="flex items-center justify-between rounded-xl border border-slate-200 dark:border-slate-800 px-3 py-2 text-xs"
+                    className="flex items-center justify-between rounded-xl border border-zinc-200 dark:border-white/[0.08] px-3 py-2 text-xs"
                   >
                     <div>
-                      <span className="font-mono font-bold text-amber-500">
+                      <span className="font-mono font-bold text-lime-700 dark:text-[#C6FF3D]">
                         {c.code}
                       </span>{" "}
-                      <span className="text-slate-600 dark:text-slate-300">
+                      <span className="text-zinc-600 dark:text-zinc-300">
                         • {c.discountPercent}% off (used {c.usedCount}x)
                       </span>
                     </div>
                     <button
                       type="button"
                       onClick={() => handleDeleteCoupon(c._id)}
-                      className="text-slate-400 hover:text-rose-500 p-1"
+                      className="text-zinc-400 hover:text-rose-500 p-1"
                     >
                       <FiTrash2 className="h-3.5 w-3.5" />
                     </button>
@@ -501,18 +501,18 @@ const AdminDashboard = () => {
 
         {/* Courses Table */}
         <div className="surface-card overflow-hidden">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200/80 dark:border-slate-800 p-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-zinc-200/80 dark:border-white/[0.08] p-6">
             <div>
-              <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">
+              <h2 className="font-display text-xl font-bold text-zinc-950 dark:text-white">
                 Courses Management
               </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
                 Manage lectures, free previews, AI assets, or edit course
                 pricing
               </p>
             </div>
             <div className="relative w-full sm:w-72">
-              <FiSearch className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+              <FiSearch className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
               <input
                 type="text"
                 value={courseSearch}
@@ -525,7 +525,7 @@ const AdminDashboard = () => {
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-slate-50 dark:bg-[#0b101b] text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 border-b border-slate-200/80 dark:border-slate-800">
+              <thead className="bg-[#F5F4EF] dark:bg-[#0A0A0E] text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 border-b border-zinc-200/80 dark:border-white/[0.08]">
                 <tr>
                   <th className="px-6 py-3.5">#</th>
                   <th className="px-6 py-3.5">Course</th>
@@ -540,7 +540,7 @@ const AdminDashboard = () => {
                   <tr>
                     <td
                       colSpan={6}
-                      className="px-6 py-10 text-center text-slate-500 dark:text-slate-400"
+                      className="px-6 py-10 text-center text-zinc-500 dark:text-zinc-400"
                     >
                       No courses found.
                     </td>
@@ -553,28 +553,28 @@ const AdminDashboard = () => {
                     return (
                       <tr
                         key={course._id}
-                        className="hover:bg-slate-50/80 dark:hover:bg-slate-800/30 transition-colors"
+                        className="hover:bg-[#F5F4EF]/80 dark:hover:bg-zinc-800/30 transition-colors"
                       >
-                        <td className="px-6 py-4 text-slate-500 dark:text-slate-400 font-mono text-xs">
+                        <td className="px-6 py-4 text-zinc-500 dark:text-zinc-400 font-mono text-xs">
                           {idx + 1}
                         </td>
                         <td className="px-6 py-4 max-w-xs">
-                          <p className="font-semibold text-slate-900 dark:text-white truncate">
+                          <p className="font-semibold text-zinc-950 dark:text-white truncate">
                             {course?.title}
                           </p>
-                          <p className="text-xs text-slate-500 dark:text-slate-400 capitalize">
+                          <p className="text-xs text-zinc-500 dark:text-zinc-400 capitalize">
                             by {course?.createdBy}
                           </p>
                         </td>
                         <td className="px-6 py-4">
-                          <span className="inline-flex rounded-lg bg-amber-500/10 px-2.5 py-1 text-xs font-semibold text-amber-600 dark:text-amber-400">
+                          <span className="inline-flex rounded-lg bg-[#C6FF3D]/10 px-2.5 py-1 text-xs font-semibold text-lime-700 dark:text-[#C6FF3D]">
                             {course?.category}
                           </span>
                         </td>
-                        <td className="px-6 py-4 font-mono text-xs font-semibold text-slate-700 dark:text-slate-300">
+                        <td className="px-6 py-4 font-mono text-xs font-semibold text-zinc-700 dark:text-zinc-300">
                           ₹{course?.price ?? 299}
                         </td>
-                        <td className="px-6 py-4 text-center font-mono font-semibold text-slate-800 dark:text-slate-200">
+                        <td className="px-6 py-4 text-center font-mono font-semibold text-zinc-800 dark:text-zinc-200">
                           {lectureCount}
                         </td>
                         <td className="px-6 py-4">

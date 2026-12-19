@@ -6,6 +6,7 @@ import {
   evaluateVivaAnswer,
   generateAdaptiveFollowup,
   runUploadPipeline,
+  searchTranscriptMoments,
   startVivaSession,
 } from "../utils/aiService.js";
 import AppError from "../utils/errorUtils.js";
@@ -53,6 +54,55 @@ export const runLectureAIPipeline = async (req, res, next) => {
   }
 };
 
+export const searchLectureContent = async (req, res, next) => {
+  try {
+    const { courseId, lectureId, query } = req.body;
+    if (!courseId || !lectureId || !query?.trim()) {
+      return next(new AppError("Course, lecture, and search query are required", 400));
+    }
+
+    const course = await Course.findById(courseId);
+    if (!course) return next(new AppError("Course not found", 404));
+
+    const lecture = course.lectures.id(lectureId);
+    if (!lecture) return next(new AppError("Lecture not found", 404));
+
+    if (!lecture.transcript || lecture.transcript.length === 0) {
+      const pipeline = await runUploadPipeline({
+        courseTitle: course.title,
+        courseCategory: course.category,
+        lectureTitle: lecture.title,
+        lectureDescription: lecture.description,
+        durationSeconds: lecture.durationSeconds || 360,
+      });
+      lecture.chapters = pipeline.chapters;
+      lecture.transcript = pipeline.transcript;
+      lecture.subtitlesVtt = pipeline.subtitlesVtt;
+      lecture.notesMarkdown = pipeline.notesMarkdown;
+      if (!lecture.quiz?.length) lecture.quiz = pipeline.quiz;
+      await course.save();
+    }
+
+    const matches = searchTranscriptMoments({
+      transcript: lecture.transcript,
+      chapters: lecture.chapters,
+      notesMarkdown: lecture.notesMarkdown,
+      description: lecture.description,
+      query: query.trim(),
+    });
+
+    res.status(200).json({
+      success: true,
+      query: query.trim(),
+      matches,
+    });
+  } catch (error) {
+    return next(
+      new AppError(error?.message || "Failed to search lecture transcript", 500)
+    );
+  }
+};
+
 export const askTimestampDoubt = async (req, res, next) => {
   try {
     const { courseId, lectureId, timestampSeconds = 0, question } = req.body;
@@ -95,6 +145,7 @@ export const askTimestampDoubt = async (req, res, next) => {
       lectureDescription: lecture.description,
       transcript: lecture.transcript,
       chapters: lecture.chapters,
+      notesMarkdown: lecture.notesMarkdown,
       timestampSeconds,
       question: question.trim(),
     });

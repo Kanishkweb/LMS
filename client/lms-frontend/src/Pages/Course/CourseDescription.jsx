@@ -40,7 +40,7 @@ const CourseDescription = () => {
   const hasValidThumbnail =
     state?.thumbnail?.secure_url && state.thumbnail.secure_url !== "Dummy";
   const hasPurchasedThisCourse = (data?.purchasedCourses || []).some(
-    (id) => id === state._id
+    (id) => String(id?._id || id) === String(state._id)
   );
   const canWatch =
     isLoggedIn &&
@@ -53,7 +53,7 @@ const CourseDescription = () => {
       <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 lg:px-8 space-y-8">
         <Link
           to="/courses"
-          className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-amber-500 transition-colors"
+          className="inline-flex items-center gap-2 text-sm font-medium text-zinc-600 dark:text-zinc-400 hover:text-lime-700 dark:hover:text-[#C6FF3D] transition-colors"
         >
           <FiArrowLeft className="h-4 w-4" />
           Back to Courses
@@ -64,7 +64,7 @@ const CourseDescription = () => {
           <div className="lg:col-span-7 space-y-6">
             <div className="space-y-4">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-600 dark:text-amber-400">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#C6FF3D]/30 bg-[#C6FF3D]/10 px-3 py-1 text-xs font-semibold text-lime-700 dark:text-[#C6FF3D]">
                   <FiTag className="h-3.5 w-3.5" />
                   {state?.category || "Course"}
                 </span>
@@ -77,21 +77,21 @@ const CourseDescription = () => {
                 )}
               </div>
 
-              <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white leading-tight">
+              <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-zinc-950 dark:text-white leading-tight">
                 {state?.title}
               </h1>
 
-              <div className="flex flex-wrap items-center gap-5 text-sm text-slate-600 dark:text-slate-400">
+              <div className="flex flex-wrap items-center gap-5 text-sm text-zinc-600 dark:text-zinc-400">
                 <span className="inline-flex items-center gap-2">
-                  <FiUser className="h-4 w-4 text-amber-500" />
+                  <FiUser className="h-4 w-4 text-lime-700 dark:text-[#C6FF3D]" />
                   Instructor:{" "}
-                  <strong className="text-slate-900 dark:text-slate-200 capitalize">
+                  <strong className="text-zinc-950 dark:text-zinc-200 capitalize">
                     {state?.createdBy}
                   </strong>
                 </span>
                 <span className="inline-flex items-center gap-2">
-                  <FiPlayCircle className="h-4 w-4 text-amber-500" />
-                  <strong className="text-slate-900 dark:text-slate-200">
+                  <FiPlayCircle className="h-4 w-4 text-lime-700 dark:text-[#C6FF3D]" />
+                  <strong className="text-zinc-950 dark:text-zinc-200">
                     {lectureCount}
                   </strong>{" "}
                   {lectureCount === 1 ? "lecture" : "lectures"}
@@ -100,21 +100,21 @@ const CourseDescription = () => {
             </div>
 
             <div className="surface-card p-6 space-y-3">
-              <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+              <h2 className="font-display text-lg font-bold text-zinc-950 dark:text-white">
                 About this course
               </h2>
-              <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-line">
+              <p className="text-sm sm:text-base text-zinc-600 dark:text-zinc-300 leading-relaxed whitespace-pre-line">
                 {state?.description}
               </p>
             </div>
 
             <div className="surface-card p-6 space-y-4">
-              <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+              <h2 className="font-display text-lg font-bold text-zinc-950 dark:text-white">
                 Retention &amp; Proof-of-Work Features
               </h2>
-              <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm text-slate-600 dark:text-slate-300">
+              <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm text-zinc-600 dark:text-zinc-300">
                 <li className="flex items-center gap-2.5">
-                  <FiCpu className="h-4 w-4 text-amber-500 shrink-0" />
+                  <FiCpu className="h-4 w-4 text-lime-700 dark:text-[#C6FF3D] shrink-0" />
                   <span>Timestamp-aware AI Tutor &amp; Viva</span>
                 </li>
                 <li className="flex items-center gap-2.5">
@@ -122,7 +122,7 @@ const CourseDescription = () => {
                   <span>Adaptive quizzes &amp; gated checkpoints</span>
                 </li>
                 <li className="flex items-center gap-2.5">
-                  <FiAward className="h-4 w-4 text-amber-500 shrink-0" />
+                  <FiAward className="h-4 w-4 text-lime-700 dark:text-[#C6FF3D] shrink-0" />
                   <span>Publicly verifiable skill certificate</span>
                 </li>
                 <li className="flex items-center gap-2.5">
@@ -136,7 +136,7 @@ const CourseDescription = () => {
           {/* Right: Action Card */}
           <div className="lg:col-span-5">
             <div className="surface-card overflow-hidden sticky top-24">
-              <div className="aspect-video w-full bg-slate-100 dark:bg-slate-900">
+              <div className="aspect-video w-full bg-zinc-100 dark:bg-zinc-900">
                 {hasValidThumbnail ? (
                   <img
                     className="h-full w-full object-cover"
@@ -144,8 +144,8 @@ const CourseDescription = () => {
                     alt={state?.title}
                   />
                 ) : (
-                  <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-amber-500/20 via-slate-800 to-indigo-500/20">
-                    <FiBookOpen className="h-14 w-14 text-amber-400" />
+                  <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#C6FF3D]/15 via-zinc-900 to-emerald-500/15">
+                    <FiBookOpen className="h-14 w-14 text-[#C6FF3D]" />
                   </div>
                 )}
               </div>
@@ -153,10 +153,10 @@ const CourseDescription = () => {
               <div className="p-6 space-y-4">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
                       {canWatch ? "Access Status" : "Flexible Buying"}
                     </p>
-                    <p className="font-display text-2xl font-extrabold text-slate-900 dark:text-white">
+                    <p className="font-display text-2xl font-extrabold text-zinc-950 dark:text-white">
                       {canWatch ? "Unlocked" : `₹${coursePrice} or ₹499/yr`}
                     </p>
                   </div>
@@ -164,7 +164,7 @@ const CourseDescription = () => {
                     className={`rounded-full px-3 py-1 text-xs font-semibold ${
                       canWatch
                         ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
-                        : "bg-amber-500/15 text-amber-600 dark:text-amber-400"
+                        : "bg-[#C6FF3D]/15 text-lime-700 dark:text-[#C6FF3D]"
                     }`}
                   >
                     {canWatch ? "Full Access" : "Bundle Available"}
@@ -227,7 +227,7 @@ const CourseDescription = () => {
                 )}
 
                 {role === "ADMIN" && (
-                  <div className="grid grid-cols-2 gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+                  <div className="grid grid-cols-2 gap-3 pt-2 border-t border-zinc-100 dark:border-white/[0.08]">
                     <button
                       type="button"
                       onClick={() =>

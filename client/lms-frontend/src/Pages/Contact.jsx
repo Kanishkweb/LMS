@@ -58,13 +58,13 @@ const Contact = () => {
           {/* Contact Info */}
           <div className="lg:col-span-5 space-y-6">
             <div className="space-y-3">
-              <span className="inline-flex items-center rounded-full border border-amber-500/30 bg-amber-500/10 px-3.5 py-1 text-xs font-semibold text-amber-600 dark:text-amber-400">
+              <span className="inline-flex items-center rounded-full border border-[#C6FF3D]/30 bg-[#C6FF3D]/10 px-3.5 py-1 text-xs font-semibold text-lime-700 dark:text-[#C6FF3D]">
                 Contact Support
               </span>
-              <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white">
+              <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-zinc-950 dark:text-white">
                 We&apos;d love to hear from you
               </h1>
-              <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400 leading-relaxed">
+              <p className="text-sm sm:text-base text-zinc-600 dark:text-zinc-400 leading-relaxed">
                 Have questions about a course, subscription billing, or becoming
                 an instructor? Drop us a message and our team will respond
                 shortly.
@@ -73,42 +73,42 @@ const Contact = () => {
 
             <div className="space-y-4">
               <div className="surface-card p-4 flex items-start gap-3.5">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-500">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#C6FF3D]/15 text-lime-700 dark:text-[#C6FF3D]">
                   <FiMail className="h-5 w-5" />
                 </span>
                 <div>
-                  <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                  <h3 className="text-sm font-semibold text-zinc-950 dark:text-white">
                     Email Support
                   </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
                     support@coursify.dev
                   </p>
                 </div>
               </div>
 
               <div className="surface-card p-4 flex items-start gap-3.5">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-500">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#C6FF3D]/15 text-lime-700 dark:text-[#C6FF3D]">
                   <FiClock className="h-5 w-5" />
                 </span>
                 <div>
-                  <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                  <h3 className="text-sm font-semibold text-zinc-950 dark:text-white">
                     Response Time
                   </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
                     Usually within 24 hours on business days
                   </p>
                 </div>
               </div>
 
               <div className="surface-card p-4 flex items-start gap-3.5">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-500">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#C6FF3D]/15 text-lime-700 dark:text-[#C6FF3D]">
                   <FiMapPin className="h-5 w-5" />
                 </span>
                 <div>
-                  <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                  <h3 className="text-sm font-semibold text-zinc-950 dark:text-white">
                     Location
                   </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
                     Remote-first Education Platform
                   </p>
                 </div>
@@ -123,14 +123,14 @@ const Contact = () => {
               onSubmit={handleFormSubmit}
               className="surface-card p-6 sm:p-8 space-y-5"
             >
-              <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">
+              <h2 className="font-display text-xl font-bold text-zinc-950 dark:text-white">
                 Send us a message
               </h2>
 
               <div className="space-y-1.5">
                 <label
                   htmlFor="name"
-                  className="block text-sm font-medium text-slate-700 dark:text-slate-300"
+                  className="block text-sm font-medium text-zinc-700 dark:text-zinc-300"
                 >
                   Full Name
                 </label>
@@ -148,7 +148,7 @@ const Contact = () => {
               <div className="space-y-1.5">
                 <label
                   htmlFor="email"
-                  className="block text-sm font-medium text-slate-700 dark:text-slate-300"
+                  className="block text-sm font-medium text-zinc-700 dark:text-zinc-300"
                 >
                   Email Address
                 </label>
@@ -166,7 +166,7 @@ const Contact = () => {
               <div className="space-y-1.5">
                 <label
                   htmlFor="message"
-                  className="block text-sm font-medium text-slate-700 dark:text-slate-300"
+                  className="block text-sm font-medium text-zinc-700 dark:text-zinc-300"
                 >
                   Message
                 </label>

@@ -38,10 +38,10 @@ const CheckoutSuccess = () => {
             </span>
 
             <div className="space-y-2">
-              <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">
+              <h2 className="font-display text-xl font-bold text-zinc-950 dark:text-white">
                 Access Unlocked!
               </h2>
-              <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+              <p className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
                 Your payment has been verified and synced. Dive into your
                 courses, AI Tutor, and verified skill checkpoints.
               </p>

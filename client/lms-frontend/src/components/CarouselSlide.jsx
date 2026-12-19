@@ -23,16 +23,16 @@ const CarouselSlide = ({
           />
         </div>
 
-        <blockquote className="text-lg sm:text-xl font-medium text-slate-700 dark:text-slate-200 leading-relaxed">
+        <blockquote className="text-lg sm:text-xl font-medium text-zinc-700 dark:text-zinc-200 leading-relaxed">
           &ldquo;{description}&rdquo;
         </blockquote>
 
         <div>
-          <h3 className="font-display text-xl font-bold text-slate-900 dark:text-white">
+          <h3 className="font-display text-xl font-bold text-zinc-950 dark:text-white">
             {title}
           </h3>
           {role && (
-            <p className="text-xs font-medium uppercase tracking-wider text-amber-600 dark:text-amber-400 mt-1">
+            <p className="text-xs font-medium uppercase tracking-wider text-lime-700 dark:text-[#C6FF3D] mt-1">
               {role}
             </p>
           )}
@@ -44,7 +44,7 @@ const CarouselSlide = ({
             type="button"
             onClick={onPrev}
             aria-label="Previous quote"
-            className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 hover:border-amber-500 hover:text-amber-500 transition-colors"
+            className="flex h-10 w-10 items-center justify-center rounded-xl border border-zinc-200 dark:border-white/[0.12] hover:border-[#C6FF3D] hover:text-lime-700 dark:hover:text-[#C6FF3D] transition-colors"
           >
             <FiChevronLeft className="h-5 w-5" />
           </button>
@@ -58,7 +58,7 @@ const CarouselSlide = ({
                 onClick={() => onSelect(idx)}
                 className={`h-2 rounded-full transition-all ${
                   idx === currentIndex
-                    ? "w-7 bg-amber-500"
+                    ? "w-7 bg-[#C6FF3D]"
                     : "w-2 bg-slate-300 dark:bg-slate-700 hover:bg-slate-400"
                 }`}
               />
@@ -69,7 +69,7 @@ const CarouselSlide = ({
             type="button"
             onClick={onNext}
             aria-label="Next quote"
-            className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 hover:border-amber-500 hover:text-amber-500 transition-colors"
+            className="flex h-10 w-10 items-center justify-center rounded-xl border border-zinc-200 dark:border-white/[0.12] hover:border-[#C6FF3D] hover:text-lime-700 dark:hover:text-[#C6FF3D] transition-colors"
           >
             <FiChevronRight className="h-5 w-5" />
           </button>

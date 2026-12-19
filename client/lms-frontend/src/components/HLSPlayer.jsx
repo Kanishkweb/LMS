@@ -138,7 +138,7 @@ const HLSPlayer = ({
   return (
     <div
       onContextMenu={(e) => e.preventDefault()}
-      className="relative overflow-hidden rounded-2xl bg-black border border-slate-800 shadow-2xl select-none"
+      className="relative overflow-hidden rounded-2xl bg-black border border-white/[0.08] shadow-2xl select-none"
     >
       <video
         ref={videoRef}
@@ -168,14 +168,14 @@ const HLSPlayer = ({
       {watermarkIdentity && (
         <div
           aria-hidden="true"
-          className={`pointer-events-none absolute ${WATERMARK_POSITIONS[wmIndex]} z-20 rounded-md bg-slate-950/35 px-2.5 py-1 font-mono text-[11px] font-medium text-white/40 backdrop-blur-[1px] transition-all duration-700`}
+          className={`pointer-events-none absolute ${WATERMARK_POSITIONS[wmIndex]} z-20 rounded-md bg-zinc-950/35 px-2.5 py-1 font-mono text-[11px] font-medium text-white/40 backdrop-blur-[1px] transition-all duration-700`}
         >
           {watermarkIdentity}
         </div>
       )}
 
       {/* Security & Quality Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-950/90 px-4 py-2 text-[11px] text-slate-400 border-t border-slate-800/80">
+      <div className="flex flex-wrap items-center justify-between gap-2 bg-zinc-950/90 px-4 py-2 text-[11px] text-zinc-400 border-t border-white/[0.08]/80">
         <div className="flex items-center gap-2">
           <FiShield className="h-3.5 w-3.5 text-emerald-400" />
           <span>
@@ -183,7 +183,7 @@ const HLSPlayer = ({
               ? "Adaptive HLS Stream • Signed URL"
               : "Signed Stream • Download Protected"}
           </span>
-          <span className="hidden sm:inline-flex items-center gap-1 text-slate-500">
+          <span className="hidden sm:inline-flex items-center gap-1 text-zinc-500">
             <FiLock className="h-3 w-3" /> Watermark Active
           </span>
         </div>
@@ -194,7 +194,7 @@ const HLSPlayer = ({
             <select
               value={currentLevel}
               onChange={(e) => handleQualityChange(Number(e.target.value))}
-              className="rounded bg-slate-900 border border-slate-700 px-2 py-0.5 text-[11px] text-slate-200 focus:outline-none"
+              className="rounded bg-zinc-900 border border-white/[0.12] px-2 py-0.5 text-[11px] text-zinc-200 focus:outline-none"
             >
               <option value={-1}>Auto</option>
               {levels.map((lvl, idx) => (

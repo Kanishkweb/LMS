@@ -1,11 +1,41 @@
 import { useState } from "react";
-import { FiAward, FiBookOpen, FiUsers } from "react-icons/fi";
+import {
+  FiArrowRight,
+  FiCheck,
+  FiCpu,
+  FiShield,
+  FiTarget,
+  FiTrendingUp,
+  FiX,
+} from "react-icons/fi";
 import { Link } from "react-router-dom";
 
-import AboutMainImage from "../assets/Images/aboutMainImage.png";
 import CarouselSlide from "../components/CarouselSlide";
 import { celebrities } from "../Constants/CelebrityData";
 import HomeLayout from "../Layouts/HomeLayout";
+
+const comparisonRows = [
+  {
+    feature: "Video Delivery & Security",
+    generic: "Direct MP4 URLs (easily scraped)",
+    coursify: "Adaptive HLS + signed URLs + moving watermark",
+  },
+  {
+    feature: "Doubt Resolution",
+    generic: "Unanswered comments or generic chat",
+    coursify: "YouTube-style instant keyword search + transcript tutor",
+  },
+  {
+    feature: "Learner Retention",
+    generic: "10–15% average completion",
+    coursify: "Smart resume, 3-day recap, 365-day streak, 1/3/7d flashcards",
+  },
+  {
+    feature: "Skill Verification",
+    generic: "Static PDF for clicking Next",
+    coursify: "Gated quizzes, AI Viva, project links & public /verify URL",
+  },
+];
 
 function AboutUs() {
   const [activeSlide, setActiveSlide] = useState(0);
@@ -22,96 +52,143 @@ function AboutUs() {
     );
   };
 
-  const current = celebrities[activeSlide];
-
   return (
     <HomeLayout>
-      <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 space-y-20">
-        {/* Hero */}
-        <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-2">
-          <section className="space-y-6">
-            <span className="inline-flex items-center rounded-full border border-amber-500/30 bg-amber-500/10 px-3.5 py-1 text-xs font-semibold text-amber-600 dark:text-amber-400">
-              Our Mission
-            </span>
-            <h1 className="font-display text-4xl sm:text-5xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-tight">
-              Affordable &amp;{" "}
-              <span className="text-amber-500">Quality Education</span> for
-              Everyone
+      <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8 space-y-20">
+        {/* Editorial Mission Hero */}
+        <section className="relative overflow-hidden rounded-3xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#0D0D12] p-8 sm:p-14">
+          <div className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-[#C6FF3D]/15 blur-[100px]" />
+
+          <div className="relative max-w-3xl space-y-6">
+            <span className="badge-volt font-mono">WHY WE BUILT COURSIFY</span>
+            <h1 className="font-display text-4xl sm:text-5xl font-bold text-zinc-950 dark:text-white leading-[1.08]">
+              Online learning shouldn&apos;t feel like a{" "}
+              <span className="bg-gradient-to-r from-lime-600 to-emerald-500 dark:from-[#C6FF3D] dark:to-emerald-400 bg-clip-text text-transparent">
+                private YouTube playlist.
+              </span>
             </h1>
-            <p className="text-base sm:text-lg text-slate-600 dark:text-slate-400 leading-relaxed">
-              Our goal is to make high-impact technical and creative education
-              accessible around the world. Coursify connects dedicated
-              instructors and ambitious learners in a focused environment built
-              for sharing real-world skills and knowledge.
+            <p className="text-base sm:text-lg text-zinc-600 dark:text-zinc-400 leading-relaxed">
+              Standard course platforms optimize for selling enrollments—not
+              finishing them. Coursify was engineered from the ground up to fix
+              three broken problems: student drop-off, hollow certificates, and
+              creator piracy.
             </p>
             <div className="flex flex-wrap gap-3 pt-2">
               <Link to="/courses" className="btn-brand">
-                Explore Courses
+                Explore Tracks
+                <FiArrowRight className="h-4 w-4" />
               </Link>
               <Link to="/contact" className="btn-secondary-brand">
-                Get in Touch
+                Contact Us
               </Link>
             </div>
-          </section>
+          </div>
+        </section>
 
-          <div className="flex justify-center">
-            <div className="surface-card p-6 max-w-md w-full">
-              <img
-                className="w-full h-auto object-contain drop-shadow-xl"
-                src={AboutMainImage}
-                alt="About Coursify education platform"
-              />
+        {/* Core Pillars */}
+        <section className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            {
+              icon: FiTrendingUp,
+              title: "High Retention",
+              text: "Daily streaks, spaced-repetition flashcards, and 5-minute recaps bring learners back.",
+            },
+            {
+              icon: FiCpu,
+              title: "Grounded AI",
+              text: "Instant transcript keyword search, adaptive quizzes, and 2-step AI Viva assessments.",
+            },
+            {
+              icon: FiTarget,
+              title: "Proof-of-Work",
+              text: "Action-gated checkpoints ensure certificates reflect real projects and verified scores.",
+            },
+            {
+              icon: FiShield,
+              title: "Creator Moat",
+              text: "Signed HLS delivery, dynamic user watermarks, and second-level drop-off analytics.",
+            },
+          ].map((pillar) => {
+            const Icon = pillar.icon;
+            return (
+              <div
+                key={pillar.title}
+                className="surface-card p-6 space-y-3 hover:border-[#C6FF3D]/40 transition-colors"
+              >
+                <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#C6FF3D]/15 text-lime-700 dark:text-[#C6FF3D]">
+                  <Icon className="h-5 w-5" />
+                </span>
+                <h3 className="font-display text-lg font-bold text-zinc-950 dark:text-white">
+                  {pillar.title}
+                </h3>
+                <p className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                  {pillar.text}
+                </p>
+              </div>
+            );
+          })}
+        </section>
+
+        {/* Comparison Matrix */}
+        <section className="space-y-6">
+          <div className="space-y-2">
+            <span className="badge-volt font-mono">THE DIFFERENCE</span>
+            <h2 className="font-display text-2xl sm:text-3xl font-bold text-zinc-950 dark:text-white">
+              Generic LMS vs. Coursify
+            </h2>
+          </div>
+
+          <div className="surface-card overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-zinc-100/80 dark:bg-white/[0.03] border-b border-zinc-200 dark:border-white/[0.08] font-mono text-xs uppercase tracking-wider text-zinc-500">
+                  <tr>
+                    <th className="px-6 py-4">Capability</th>
+                    <th className="px-6 py-4">Generic LMS Clones</th>
+                    <th className="px-6 py-4 text-lime-700 dark:text-[#C6FF3D]">
+                      Coursify
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-zinc-200/80 dark:divide-white/[0.06]">
+                  {comparisonRows.map((row) => (
+                    <tr key={row.feature}>
+                      <td className="px-6 py-4 font-semibold text-zinc-950 dark:text-white">
+                        {row.feature}
+                      </td>
+                      <td className="px-6 py-4 text-zinc-500 dark:text-zinc-400">
+                        <span className="inline-flex items-center gap-2">
+                          <FiX className="h-4 w-4 text-rose-500 shrink-0" />
+                          {row.generic}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 text-zinc-900 dark:text-zinc-100 font-medium">
+                        <span className="inline-flex items-center gap-2">
+                          <FiCheck className="h-4 w-4 text-emerald-500 dark:text-[#C6FF3D] shrink-0" />
+                          {row.coursify}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           </div>
-        </div>
+        </section>
 
-        {/* Values */}
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
-          <div className="surface-card p-6 space-y-2">
-            <FiBookOpen className="h-6 w-6 text-amber-500" />
-            <h3 className="font-display text-lg font-bold text-slate-900 dark:text-white">
-              Practical Curricula
-            </h3>
-            <p className="text-sm text-slate-600 dark:text-slate-400">
-              Every course focuses on real-world workflows, clean architecture,
-              and skills you can apply immediately.
-            </p>
-          </div>
-          <div className="surface-card p-6 space-y-2">
-            <FiUsers className="h-6 w-6 text-amber-500" />
-            <h3 className="font-display text-lg font-bold text-slate-900 dark:text-white">
-              Community Driven
-            </h3>
-            <p className="text-sm text-slate-600 dark:text-slate-400">
-              Built for lifelong learners and passionate educators who believe
-              knowledge grows when shared.
-            </p>
-          </div>
-          <div className="surface-card p-6 space-y-2">
-            <FiAward className="h-6 w-6 text-amber-500" />
-            <h3 className="font-display text-lg font-bold text-slate-900 dark:text-white">
-              Fair Pricing
-            </h3>
-            <p className="text-sm text-slate-600 dark:text-slate-400">
-              One straightforward annual plan opens our entire library with zero
-              per-course upsells.
-            </p>
-          </div>
-        </div>
-
-        {/* Quotes Carousel */}
+        {/* Inspirational Voices */}
         <section className="space-y-6">
           <div className="text-center space-y-1.5">
-            <h2 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white">
-              Words That Inspire Us
+            <h2 className="font-display text-2xl sm:text-3xl font-bold text-zinc-950 dark:text-white">
+              Ideas That Guide Our Craft
             </h2>
-            <p className="text-sm text-slate-600 dark:text-slate-400">
-              Timeless perspectives from thinkers, scientists, and builders.
+            <p className="text-sm text-zinc-600 dark:text-zinc-400">
+              Perspectives on education, curiosity, and mastery.
             </p>
           </div>
 
           <CarouselSlide
-            {...current}
+            {...celebrities[activeSlide]}
             currentIndex={activeSlide}
             totalSlides={celebrities.length}
             onPrev={handlePrev}

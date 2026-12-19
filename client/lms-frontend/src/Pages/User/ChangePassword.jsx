@@ -5,12 +5,14 @@ import { useDispatch, useSelector } from "react-redux";
 import { Link, useNavigate } from "react-router-dom";
 
 import HomeLayout from "../../Layouts/HomeLayout";
-import { changePassword } from "../../Redux/Slices/authSlice";
+import { changePassword, setPassword } from "../../Redux/Slices/authSlice";
 
 const ChangePassword = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
-  const { _id } = useSelector((state) => state.auth.data || {});
+  const userData = useSelector((state) => state.auth.data || {});
+  const needsPasswordCreation =
+    userData?.authProvider === "google" && !userData?.hasPassword;
 
   const [submitting, setSubmitting] = useState(false);
   const [showPasswords, setShowPasswords] = useState(false);
@@ -25,32 +27,34 @@ const ChangePassword = () => {
     setData((prev) => ({ ...prev, [name]: value }));
   }
 
-  const handleChangePassword = async (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
 
-    if (!data.oldPassword || !data.newPassword) {
-      toast.error("All fields are required");
+    if (!needsPasswordCreation && !data.oldPassword) {
+      toast.error("Please enter your current password");
       return;
     }
 
-    if (data.newPassword.length < 8) {
+    if (!data.newPassword || data.newPassword.length < 8) {
       toast.error("New password must be at least 8 characters");
       return;
     }
 
     if (data.newPassword !== data.confirmPassword) {
-      toast.error("New passwords do not match");
+      toast.error("Passwords do not match");
       return;
     }
 
     setSubmitting(true);
-    const res = await dispatch(
-      changePassword({
-        oldPassword: data.oldPassword,
-        newPassword: data.newPassword,
-        _id,
-      })
-    );
+    const res = needsPasswordCreation
+      ? await dispatch(setPassword({ newPassword: data.newPassword }))
+      : await dispatch(
+          changePassword({
+            oldPassword: data.oldPassword,
+            newPassword: data.newPassword,
+            _id: userData?._id,
+          })
+        );
     setSubmitting(false);
 
     if (res?.payload?.success) {
@@ -63,29 +67,31 @@ const ChangePassword = () => {
       <div className="mx-auto w-full max-w-md px-4 py-12 sm:px-6 space-y-6">
         <Link
           to="/user/profile"
-          className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-amber-500"
+          className="inline-flex items-center gap-2 text-sm font-medium text-zinc-600 dark:text-zinc-400 hover:text-lime-700 dark:hover:text-[#C6FF3D]"
         >
           <FiArrowLeft className="h-4 w-4" />
           Back to Profile
         </Link>
 
         <form
-          onSubmit={handleChangePassword}
+          onSubmit={handleSubmit}
           className="surface-card p-6 sm:p-8 space-y-5"
         >
-          <div className="flex items-center justify-between">
+          <div className="flex items-start justify-between gap-2">
             <div>
-              <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-white">
-                Change Password
+              <h1 className="font-display text-2xl font-bold text-zinc-950 dark:text-white">
+                {needsPasswordCreation ? "Create Password" : "Change Password"}
               </h1>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Update your account credentials securely
+              <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+                {needsPasswordCreation
+                  ? "Your account uses Google Sign-In. Set a password so you can also log in with email."
+                  : "Update your account credentials securely"}
               </p>
             </div>
             <button
               type="button"
               onClick={() => setShowPasswords((s) => !s)}
-              className="text-xs font-medium text-slate-500 hover:text-amber-500 inline-flex items-center gap-1"
+              className="text-xs font-medium text-zinc-500 hover:text-lime-700 dark:hover:text-[#C6FF3D] inline-flex items-center gap-1 shrink-0"
             >
               {showPasswords ? (
                 <>
@@ -99,37 +105,39 @@ const ChangePassword = () => {
             </button>
           </div>
 
-          <div className="space-y-1.5">
-            <label
-              className="block text-sm font-medium text-slate-700 dark:text-slate-300"
-              htmlFor="oldPassword"
-            >
-              Current Password
-            </label>
-            <div className="relative">
-              <FiLock className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-              <input
-                required
-                type={showPasswords ? "text" : "password"}
-                name="oldPassword"
-                id="oldPassword"
-                placeholder="Enter current password"
-                className="input-field pl-10"
-                value={data.oldPassword}
-                onChange={handleInputChange}
-              />
+          {!needsPasswordCreation && (
+            <div className="space-y-1.5">
+              <label
+                className="block text-sm font-medium text-zinc-700 dark:text-zinc-300"
+                htmlFor="oldPassword"
+              >
+                Current Password
+              </label>
+              <div className="relative">
+                <FiLock className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
+                <input
+                  required
+                  type={showPasswords ? "text" : "password"}
+                  name="oldPassword"
+                  id="oldPassword"
+                  placeholder="Enter current password"
+                  className="input-field pl-10"
+                  value={data.oldPassword}
+                  onChange={handleInputChange}
+                />
+              </div>
             </div>
-          </div>
+          )}
 
           <div className="space-y-1.5">
             <label
-              className="block text-sm font-medium text-slate-700 dark:text-slate-300"
+              className="block text-sm font-medium text-zinc-700 dark:text-zinc-300"
               htmlFor="newPassword"
             >
-              New Password
+              {needsPasswordCreation ? "Password" : "New Password"}
             </label>
             <div className="relative">
-              <FiKey className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+              <FiKey className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
               <input
                 required
                 type={showPasswords ? "text" : "password"}
@@ -145,19 +153,19 @@ const ChangePassword = () => {
 
           <div className="space-y-1.5">
             <label
-              className="block text-sm font-medium text-slate-700 dark:text-slate-300"
+              className="block text-sm font-medium text-zinc-700 dark:text-zinc-300"
               htmlFor="confirmPassword"
             >
-              Confirm New Password
+              Confirm Password
             </label>
             <div className="relative">
-              <FiKey className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+              <FiKey className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
               <input
                 required
                 type={showPasswords ? "text" : "password"}
                 name="confirmPassword"
                 id="confirmPassword"
-                placeholder="Re-enter new password"
+                placeholder="Re-enter password"
                 className="input-field pl-10"
                 value={data.confirmPassword}
                 onChange={handleInputChange}
@@ -170,7 +178,13 @@ const ChangePassword = () => {
             disabled={submitting}
             type="submit"
           >
-            {submitting ? "Updating..." : "Update Password"}
+            {submitting
+              ? needsPasswordCreation
+                ? "Creating..."
+                : "Updating..."
+              : needsPasswordCreation
+                ? "Create Password"
+                : "Update Password"}
           </button>
         </form>
       </div>
